@@ -201,7 +201,7 @@ manifest_path.write_text(json.dumps({
     "integrity": "sha256",
     "signed": False,
     "components": components,
-}, indent=2) + "\\n", encoding="utf-8")
+}, indent=2) + "\n", encoding="utf-8")
 PY
 ARCHIVE="$OUTPUT_DIR/CIN_Main_Lobby_linux_$ARCH.tar.gz"
 tar -czf "$ARCHIVE" -C "$OUTPUT_DIR" CIN
