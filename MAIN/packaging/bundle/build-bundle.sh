@@ -21,8 +21,16 @@ cp -a "$ROOT/MAIN/app/settings" "$STAGE/application/settings"
 conda-pack -p "$RUNTIME_PREFIX" -o "$TMP/runtime.tar.gz" --format tar.gz
 tar -xzf "$TMP/runtime.tar.gz" -C "$STAGE/runtime"
 test -x "$STAGE/runtime/bin/python"
+test -x "$STAGE/runtime/bin/bash"
 test -f "$STAGE/runtime/bin/conda-unpack"
 cat > "$STAGE/CIN_MAIN_LOBBY" <<'LAUNCHER'
+#!/bin/sh
+ROOT="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd -P)"
+exec "$ROOT/runtime/bin/bash" "$ROOT/CIN_MAIN_LOBBY.sh" "$@"
+LAUNCHER
+chmod 0755 "$STAGE/CIN_MAIN_LOBBY"
+
+cat > "$STAGE/CIN_MAIN_LOBBY.sh" <<'LAUNCHER'
 #!/usr/bin/env bash
 set -euo pipefail
 ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
