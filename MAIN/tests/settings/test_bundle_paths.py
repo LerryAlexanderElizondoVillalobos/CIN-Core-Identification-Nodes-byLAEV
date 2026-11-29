@@ -85,9 +85,9 @@ class BundlePathContractTests(unittest.TestCase):
         for package in (
             "python=3.12", "bash", "gtk4", "pygobject", "glib",
             "gobject-introspection", "cairo", "pango", "harfbuzz",
-            "gdk-pixbuf", "graphene", "libepoxy", "wayland",
+            "gdk-pixbuf", "graphene", "epoxy", "wayland",
             "libxkbcommon", "libglvnd", "xorg-libx11", "xorg-libxext",
-            "shared-mime-info", "dbus", "openssl", "ca-certificates", "certifi",
+            "dbus", "openssl", "ca-certificates", "certifi",
             "fontconfig", "freetype", "font-ttf-dejavu",
             "fonts-conda-forge", "adwaita-icon-theme",
         ):
