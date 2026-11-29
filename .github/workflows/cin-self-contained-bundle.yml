@@ -130,6 +130,10 @@ jobs:
               [str(fc_match), "-f", "%{file}", "DejaVu Sans"],
               capture_output=True, text=True, env=font_env, cwd=root, check=True,
           ).stdout.strip()
+          print(f"Fontconfig matched DejaVu Sans: {matched!r}")
+          listing = subprocess.run([str(root / "runtime/bin/fc-list"), "-f", "%{file}", "DejaVu Sans"], capture_output=True, text=True, env=font_env, cwd=root)
+          print(f"Fontconfig bundled font inventory: {listing.stdout[:4000]!r}")
+          print(f"Fontconfig diagnostics: {listing.stderr[:2000]!r}")
           assert matched and Path(matched).resolve().is_relative_to(root), f"Font resolved outside bundle: {matched}"
           print(f"PASS: {len(names)} runtime packages recorded; build-only tools excluded; fonts/icons resolve locally")
           PY
