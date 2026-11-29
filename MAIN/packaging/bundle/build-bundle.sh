@@ -147,10 +147,12 @@ source "$RUNTIME/bin/activate"
 set -u
 export PATH="$RUNTIME/bin:$PATH"
 if command -v systemd-run >/dev/null 2>&1 && command -v systemctl >/dev/null 2>&1 \
-   && systemctl --user show-environment >/dev/null 2>&1; then
+   && systemctl --user show-environment >/dev/null 2>&1 \
+   && systemd-run --user --scope --unit=cin-main-lobby-preflight -- true >/dev/null 2>&1; then
   exec systemd-run --user --scope --unit=cin-main-lobby -- \
     "$RUNTIME/bin/python" "$ROOT/application/cin_main.py" "$@"
 fi
+echo "CIN: host systemd scope unavailable; starting Lobby without per-application network enforcement." >&2
 exec "$RUNTIME/bin/python" "$ROOT/application/cin_main.py" "$@"
 LAUNCHER
 chmod 0755 "$STAGE/CIN_MAIN_LOBBY.sh"
