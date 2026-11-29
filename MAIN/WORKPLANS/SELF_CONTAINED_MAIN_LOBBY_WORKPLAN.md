@@ -193,3 +193,75 @@ Only mark a task complete when implementation or documentation exists and its st
 ## 10. Immediate next action
 
 Continue Phase 2: compare the working Conda-pack prototype with at least one alternative, then run sanitized-environment and filesystem-write tracing tests. Do not declare production dependency closure complete until every required native library and executable is verified as bundle-loaded or explicitly recorded as a host service.
+
+
+## 11. Execution sequence — implementation order
+
+This section converts the remaining work into an executable sequence. Work proceeds in dependency order; a later phase must not be marked complete merely because an earlier build job is green.
+
+### Step 1 — Freeze the bundle contract
+
+- [x] Keep the root directory name exactly `CIN/`.
+- [x] Keep the primary launch entry exactly `CIN_MAIN_LOBBY`.
+- [x] Keep application/runtime/dependencies/engines/packages/certificates/configuration/data/storage/resources/licenses/logs inside the root.
+- [ ] Add `packages/` and `certificates/` to the generated bundle and define their ownership.
+- [ ] Ensure every generated directory has a documented purpose; empty directories may contain a concise README marker.
+- [ ] Define the release manifest fields: CIN version, bundle schema, target architecture, build timestamp, runtime package inventory and license inventory.
+
+### Step 2 — Make application paths bundle-native
+
+- [ ] Derive the canonical root from `CIN_BUNDLE_ROOT` supplied by the launcher; do not use the process working directory.
+- [ ] Make application, configuration, data, storage, cache, temporary staging, logs and certificate paths resolve below that root.
+- [ ] Keep source/developer execution behavior explicit and separate from packaged execution.
+- [ ] Route temporary verification/deployment files to bundle-local cache/staging.
+- [ ] Use the bundled OpenSSL executable for signature verification; report a missing bundled executable clearly.
+- [ ] Preserve the existing Main Lobby and Settings behavior while changing only path/runtime integration.
+
+### Step 3 — Build a reproducible directory payload
+
+- [ ] Build the runtime from a locked or explicitly recorded Conda-forge package solution.
+- [ ] Include the complete Python/GTK4/PyGObject/OpenSSL runtime and all package metadata needed for license inventory.
+- [ ] Generate the folder tree, launchers, icon/resources, package directories and release manifest.
+- [ ] Ensure the archive contains one top-level `CIN/` directory and no repository checkout paths.
+- [ ] Keep build tools and CI-only display tools out of the user payload unless the application requires them at runtime.
+
+### Step 4 — Prove isolation, not just startup
+
+- [ ] Launch with `HOME`, `XDG_*`, `PYTHONPATH`, `PYTHONUSERBASE`, `LD_LIBRARY_PATH` and `PATH` sanitized/controlled.
+- [ ] Disable Python user site packages and verify imports resolve from the bundle runtime.
+- [ ] Inspect loaded shared libraries and executable resolution for GTK, GLib, introspection, OpenSSL and Python.
+- [ ] Trace file creation and modification during startup, navigation, settings and a deployment dry-run; classify host-owned writes separately from CIN-owned writes.
+- [ ] Fail tests when a CIN-owned path escapes the canonical root.
+- [ ] Run fresh extraction tests in paths with spaces and non-ASCII characters.
+
+### Step 5 — Qualify the actual desktop launch
+
+- [ ] Validate the launcher and desktop entry syntax.
+- [ ] Test GNOME Files and KDE Dolphin double-click behavior on declared target systems.
+- [ ] Document executable/trust prompts imposed by each file manager.
+- [ ] Test launch from a different current working directory.
+- [ ] Confirm offline startup; network-dependent functions must report unavailable without blocking the Lobby.
+
+### Step 6 — Preserve user records through application lifecycle
+
+- [ ] Separate replaceable application/runtime files from persistent configuration/data/storage/certificates.
+- [ ] Add update staging and rollback under bundle-local cache.
+- [ ] Test update success, update failure rollback and preservation of all persistent directories.
+- [ ] Document full-folder backup and removal semantics.
+
+### Step 7 — Release gate
+
+A release candidate is approved only when all of the following are evidenced:
+
+1. One archive extracts to exactly one `CIN/` root.
+2. The complete application runtime and redistributable native dependencies load from inside that root.
+3. The Lobby starts offline from a clean supported Linux baseline without installing CIN dependencies.
+4. No CIN-owned configuration, data, cache, logs, storage or staging writes escape the root.
+5. The launcher works from arbitrary working directories and the declared desktop file managers.
+6. The license inventory and unavoidable host requirements are included.
+7. x86_64 and AArch64 results are recorded separately.
+8. Persistent records survive an application update/rollback test.
+
+### Immediate implementation queue
+
+The next code changes are deliberately scoped to the foundation: (1) complete the directory generator and release metadata, (2) make Deploy paths and OpenSSL resolution bundle-native, (3) add path and launcher contract tests, and (4) extend CI to exercise sanitized launch and filesystem-boundary checks. The final packaging technology remains provisional until dependency-closure evidence is available.
