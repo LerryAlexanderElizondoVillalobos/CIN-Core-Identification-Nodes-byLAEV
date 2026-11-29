@@ -221,6 +221,20 @@ jobs:
           test -z "$(find "$CIN_CLEAN_HOME" -mindepth 1 -print -quit)"
           test -d "$RUNNER_TEMP/cin-clean-home"
           test -z "$(find "$RUNNER_TEMP/cin-clean-home" -mindepth 1 -print -quit)"
+      - name: Verify offline startup without host systemd commands
+        run: |
+          set -euo pipefail
+          BUNDLE="$RUNNER_TEMP/CIN bundle test/CIN"
+          OFFLINE_HOME="$RUNNER_TEMP/cin-offline-home"
+          mkdir -p "$OFFLINE_HOME"
+          xvfb-run -a bash -c '
+            exec env -i \
+              HOME="$2" USER="$(id -un)" LOGNAME="$(id -un)" \
+              PATH="$1/runtime/bin" DISPLAY="$DISPLAY" \
+              GDK_BACKEND=x11 PYTHONNOUSERSITE=1 \
+              "$1/CIN_MAIN_LOBBY" --offline-smoke-test
+          ' cin-offline-launch "$BUNDLE" "$OFFLINE_HOME"
+          test -z "$(find "$OFFLINE_HOME" -mindepth 1 -print -quit)"
       - name: Retain prototype archive for inspection
         uses: actions/upload-artifact@v4
         with:
