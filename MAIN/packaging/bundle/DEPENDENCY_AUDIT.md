@@ -13,7 +13,7 @@ The runtime is resolved from conda-forge using `runtime-environment.yml`. The bu
 | Language and launcher | `python=3.12`, `bash` | Execute the application and the bundle launcher |
 | GUI | `gtk4`, `pygobject` | GTK 4 interface and Python bindings |
 | GObject stack | `glib`, `gobject-introspection` | GObject, Gio, GLib and introspection runtime |
-| Rendering/text | `cairo`, `pango`, `harfbuzz`, `gdk-pixbuf`, `graphene`, `libepoxy` | GTK drawing, text shaping, image loading, geometry and OpenGL abstraction |
+| Rendering/text | `cairo`, `pango`, `harfbuzz`, `gdk-pixbuf`, `graphene`, `libepoxy`, `libglvnd` | GTK drawing, text shaping, image loading, geometry, OpenGL abstraction and vendor-neutral GL dispatch |
 | Display protocols | `wayland`, `libxkbcommon`, `xorg-libx11`, `xorg-libxext`, `xorg-libxrender`, `xorg-libxrandr`, `xorg-libxi`, `xorg-libxcursor`, `xorg-libxfixes`, `xorg-libxcomposite`, `xorg-libxdamage`, `xorg-libxinerama` | Client-side protocol libraries; the actual compositor/X server and drivers remain host-provided |
 | Desktop metadata | `shared-mime-info` | MIME type database used by GIO/GTK |
 | Native runtime | `libffi`, `libgcc-ng`, `libstdcxx-ng` | Native ABI support used by conda-forge libraries |
