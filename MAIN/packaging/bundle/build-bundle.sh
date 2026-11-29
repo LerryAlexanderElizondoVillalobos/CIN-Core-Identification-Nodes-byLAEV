@@ -122,17 +122,39 @@ and include required license texts and notices for every redistributed
 component. Do not publish this prototype as a production release.
 NOTICES
 ARCH="$(uname -m)"
-python3 - "$STAGE/release/build-info.json" "$ARCH" <<'PY'
+python3 - "$STAGE/release/build-info.json" "$STAGE/release/package-inventory.json" "$RUNTIME_PREFIX" "$ARCH" <<'PY'
 import json, platform, sys
 from pathlib import Path
-Path(sys.argv[1]).write_text(json.dumps({
+
+build_info = Path(sys.argv[1])
+inventory = Path(sys.argv[2])
+prefix = Path(sys.argv[3])
+arch = sys.argv[4]
+packages = []
+for metadata in sorted((prefix / "conda-meta").glob("*.json")):
+    try:
+        item = json.loads(metadata.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        continue
+    packages.append({
+        "name": item.get("name"),
+        "version": item.get("version"),
+        "build": item.get("build"),
+        "license": item.get("license"),
+        "license_family": item.get("license_family"),
+        "channel": item.get("channel"),
+    })
+inventory.write_text(json.dumps(packages, indent=2) + "\\n", encoding="utf-8")
+build_info.write_text(json.dumps({
     "application": "cin-main-lobby",
-    "bundle_format": "directory-archive-prototype",
-    "architecture": sys.argv[2],
+    "bundle_schema": 1,
+    "bundle_format": "single-directory-archive-prototype",
+    "architecture": arch,
     "build_platform": platform.platform(),
     "runtime": "conda-forge Python 3.12 / GTK4 / PyGObject / OpenSSL",
+    "package_inventory": "package-inventory.json",
     "qualification": "prototype-not-for-production"
-}, indent=2) + "\n", encoding="utf-8")
+}, indent=2) + "\\n", encoding="utf-8")
 PY
 ARCHIVE="$OUTPUT_DIR/CIN_Main_Lobby_linux_$ARCH.tar.gz"
 tar -czf "$ARCHIVE" -C "$OUTPUT_DIR" CIN
