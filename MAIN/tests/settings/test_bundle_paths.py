@@ -137,5 +137,14 @@ class BundlePathContractTests(unittest.TestCase):
             self.assertFalse(home.exists(), "Bundle path resolution created host-home state")
 
 
+    def test_bundle_font_lookup_runs_after_runtime_relocation(self):
+        repo_root = Path(__file__).resolve().parents[3]
+        workflow = (repo_root / ".github/workflows/cin-self-contained-bundle.yml").read_text(encoding="utf-8")
+        relocation = workflow.index('str(root / "runtime/bin/conda-unpack")')
+        font_lookup = workflow.index('str(fc_match), "-f", "%{file}", "DejaVu Sans"')
+        marker = workflow.index('(root / "release/.runtime-relocated").touch()')
+        self.assertLess(relocation, font_lookup)
+        self.assertLess(relocation, marker)
+        self.assertLess(marker, font_lookup)
 if __name__ == "__main__":
     unittest.main()
