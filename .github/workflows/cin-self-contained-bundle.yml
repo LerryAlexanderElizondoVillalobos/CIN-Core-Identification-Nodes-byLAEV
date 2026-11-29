@@ -43,6 +43,10 @@ jobs:
           sudo systemctl start "user@$(id -u).service"
           echo "XDG_RUNTIME_DIR=/run/user/$(id -u)" >> "$GITHUB_ENV"
           echo "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$(id -u)/bus" >> "$GITHUB_ENV"
+      - name: Run repository unit tests
+        shell: bash -el {0}
+        run: python -m unittest discover -s MAIN/tests -v
+
       - name: Build one-directory bundle archive
         shell: bash -el {0}
         run: |
@@ -63,6 +67,14 @@ jobs:
           GDK_BACKEND: x11
         run: |
           xvfb-run -a "$RUNNER_TEMP/CIN bundle test/CIN/CIN_MAIN_LOBBY" --smoke-test
+      - name: Retain prototype archive for inspection
+        uses: actions/upload-artifact@v4
+        with:
+          name: cin-main-lobby-bundle-prototype-${{ matrix.arch }}
+          path: ${{ runner.temp }}/cin-bundle-dist/CIN_Main_Lobby_linux_${{ matrix.arch }}.tar.gz
+          if-no-files-found: error
+          retention-days: 3
+
       - name: Verify bundle-local state and runtime relocation marker
         run: |
           set -euo pipefail
