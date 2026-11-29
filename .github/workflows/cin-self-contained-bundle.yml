@@ -148,7 +148,10 @@ jobs:
           inspected = 0
           for binary in candidates:
               try:
-                  if binary.read_bytes()[:4] != b"\\x7fELF":
+                  with binary.open("rb") as stream:
+                      is_elf = stream.read(4) == b"\x7fELF"
+                  if not is_elf:
+                      continue
                       continue
               except OSError:
                   continue
