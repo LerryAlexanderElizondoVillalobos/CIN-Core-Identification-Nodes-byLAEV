@@ -162,3 +162,7 @@ jobs:
           test -d "$BUNDLE/engines"
           test -d "$BUNDLE/packages"
           test -d "$BUNDLE/certificates"
+          test -d "$BUNDLE/data/home"
+          test -d "$BUNDLE/data/state"
+          test -d "$BUNDLE/cache/tmp"
+          test -d "$BUNDLE/licenses/runtime"
