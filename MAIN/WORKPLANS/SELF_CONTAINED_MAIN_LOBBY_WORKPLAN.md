@@ -2,9 +2,9 @@
 
 **Project:** CIN — Core Identification Nodes byLAEV  
 **Workstream:** Linux Main Lobby distribution redesign  
-**Status:** Approved workplan baseline; implementation not yet qualified  
+**Status:** Phase 0 inventory completed from tracked source inspection; Phase 1 architecture documented; bundle prototype pending qualification  
 **Target branch:** `feat/self-contained-main-lobby`  
-**Supersedes:** The per-user distributed-path installation model as the target distribution experience. Historical installer material remains reference until migration is complete.
+**Architecture:** `MAIN/ARCHITECTURE/MAIN_ARCHITECTURE_V2.md`
 
 ## 1. Objective
 
@@ -34,16 +34,16 @@ The following is a logical target. Exact names and files are finalized during ar
 ```text
 CIN/
 ├── CIN_MAIN_LOBBY              # double-click launcher / application entry
-├── CIN_MAIN_LOBBY.desktop      # file-manager icon entry where supported
+├── CIN_MAIN_LOBBY.desktop      # local icon entry where supported
 ├── application/                # Lobby UI and application code
 ├── runtime/                    # bundled language/runtime environment
 ├── dependencies/               # bundled shared libraries and third-party packages
 ├── engines/                    # CIN engines included in this release
 ├── resources/                  # icons, UI assets, schemas, translations
-├── configuration/              # bundle-local settings
+├── configuration/              # bundle-local settings and trust configuration
 ├── data/                       # persistent local node records
 ├── storage/                    # local databases and content storage
-├── cache/                      # rebuildable runtime cache
+├── cache/                      # rebuildable runtime cache and staging
 ├── logs/                       # operational logs
 ├── licenses/                   # third-party notices and licenses
 └── release/                    # build metadata and component manifest
@@ -51,7 +51,45 @@ CIN/
 
 No path in this tree is created as a symlink to a CIN-owned installation elsewhere on the host. Runtime-created files must resolve under the selected root directory.
 
-## 4. Technical boundaries
+## 4. Phase 0 — Baseline and dependency/filesystem inventory
+
+<badge color="success">Completed: source inspection</badge>
+
+### Inspected active files
+
+- `MAIN/app/launcher/cin_main.py`
+- `MAIN/app/settings/network_access.py`
+- `MAIN/app/settings/deployment/engine.py`
+- `MAIN/installer/linux/build-deb.sh`
+- `MAIN/installer/linux/install-user.sh`
+- `MAIN/installer/linux/uninstall-user.sh`
+- `.github/workflows/settings-deploy-isolation.yml`
+- Lobby and Settings specifications
+- Existing Phase 1 workplan, architecture and roadmap
+
+### Confirmed implementation facts
+
+- Main Lobby is Python 3 using GTK 4 through PyGObject/GObject Introspection.
+- The current GUI imports GTK 4, Gio and GLib.
+- The application uses Python standard-library modules including argparse, json, sys, pathlib, hashlib, shutil, subprocess, tempfile, urllib, datetime and typing.
+- The network controller invokes the host `systemctl --user` command and requires a systemd user manager plus cgroup/IP filtering support for its current enforcement mechanism.
+- The Deploy engine invokes the host `openssl` executable for Ed25519 verification and uses HTTPS/network access.
+- The existing launcher invokes `systemd-run --user --scope` and a host `python3` executable.
+- The existing installer explicitly checks host Python, PyGObject, GTK 4, OpenSSL, dpkg-deb and systemd commands; it does not bundle them.
+- Existing deployment paths point outside the application: `~/.local/opt/cin-main-lobby`, `~/.config/cin-main-lobby`, and `~/.local/share/cin-main-lobby`.
+- Deployment verification uses the system temporary directory; deployment staging currently uses a temporary directory adjacent to the external application root.
+- The existing build creates a Debian payload and does not create a relocatable self-contained directory archive.
+- Existing CI tests source contracts, GTK application behavior and systemd network policy on x86_64 and ARM64. The workflow provisions host packages for its test environment; that is CI setup, not evidence that the release bundles them.
+- The inspected source and workflow establish the current design and test intentions. A green workflow run and a downloadable release artifact have not been verified as part of this inspection.
+
+### Phase 0 conclusion
+
+The present build is **not self-contained**. GTK/PyGObject, Python, OpenSSL, systemd/systemd-run and relevant host interfaces are external requirements. Several configuration, data and staging paths are outside the app directory. A real packaging prototype is required to determine how much of GTK/PyGObject and its native dependency tree can be bundled reliably. Do not claim complete dependency inclusion yet.
+
+**Phase 0 source-inspection exit gate:** passed.  
+**Runtime dependency closure and external filesystem behavior:** still require executable tests in Phase 2.
+
+## 5. Technical boundaries
 
 - “Self-contained” means CIN-owned application components and distributable dependencies are bundled. It does not mean bundling the Linux kernel, CPU microcode, device firmware, GPU drivers, display server, or every host ABI component.
 - Bundled libraries must be loaded from controlled bundle-relative paths. The launcher must establish the required runtime environment before starting the Lobby.
@@ -61,25 +99,21 @@ No path in this tree is created as a symlink to a CIN-owned installation elsewhe
 - CIN must not silently fall back to system-installed Python packages or libraries when a bundled component is missing. Missing bundled components must produce a clear diagnostic.
 - The package engine may later install specialized engines inside the bundle's `engines/` directory, subject to its package contract and lifecycle rules.
 
-## 5. Work phases and execution sequence
-
-### Phase 0 — Baseline and inventory
-- [ ] Inspect current active `MAIN/` source, build scripts, workflows, tests and installer payload.
-- [ ] Identify actual Main Lobby language/framework and all runtime, native and Python/package dependencies.
-- [ ] Separate CIN-owned components from unavoidable Linux host interfaces.
-- [ ] Record architecture support (initially only architectures demonstrated by the build and runtime tests).
-- [ ] Record current paths that write outside the application directory.
-- **Exit gate:** dependency and filesystem-write inventory reviewed; no packaging strategy chosen without evidence.
+## 6. Remaining work phases
 
 ### Phase 1 — Architecture decision and documentation
-- [ ] Replace the per-user installer distribution model in active architecture docs with the single-directory model.
-- [ ] Define directory layout, launcher contract, relative path rules and bundle-local state boundaries.
-- [ ] Define upgrade, backup and uninstall semantics; no automatic deletion of `data/` or `storage/`.
-- [ ] Define host compatibility matrix and explicit exceptions to full bundling.
-- [ ] Define release artifact format and reproducible build requirements.
-- **Exit gate:** architecture decision and acceptance criteria are documented in `MAIN/`.
+
+<badge color="success">Documented</badge>
+
+- [x] Define the single-directory distribution model in `MAIN/ARCHITECTURE/MAIN_ARCHITECTURE_V2.md`.
+- [x] Define directory layout, launcher contract, relative path rules and bundle-local state boundaries.
+- [x] Define update, backup and removal behavior without automatic deletion of persistent records.
+- [x] Define dependency-bundling boundaries and host exceptions.
+- [x] Define the single-archive release goal; compression format remains subject to prototype results.
 
 ### Phase 2 — Bundle prototype
+
+- [ ] Compare viable packaging approaches against the actual GTK 4/PyGObject dependency graph.
 - [ ] Build a minimal bundle containing the actual Lobby and its selected runtime.
 - [ ] Launch it from its extracted directory without relying on the repository checkout.
 - [ ] Move the directory to a different path and launch again.
@@ -88,6 +122,7 @@ No path in this tree is created as a symlink to a CIN-owned installation elsewhe
 - **Exit gate:** prototype starts and passes relocation and filesystem-boundary tests on a declared target Linux environment.
 
 ### Phase 3 — Complete runtime and dependency integration
+
 - [ ] Bundle all feasible runtime components, shared libraries and application packages.
 - [ ] Add third-party license and notice files.
 - [ ] Make launcher paths independent of the current working directory.
@@ -97,6 +132,7 @@ No path in this tree is created as a symlink to a CIN-owned installation elsewhe
 - **Exit gate:** clean target system test succeeds without installing CIN dependencies or using repository/user Python packages.
 
 ### Phase 4 — User launch experience
+
 - [ ] Provide a recognizable launcher/icon inside the root directory.
 - [ ] Support direct double-click execution from common Linux file managers where their execution policy permits it.
 - [ ] Include concise instructions for file managers that require marking downloaded launchers as trusted/executable.
@@ -105,14 +141,16 @@ No path in this tree is created as a symlink to a CIN-owned installation elsewhe
 - **Exit gate:** a user can extract, open the folder, double-click the included launcher and reach the Lobby.
 
 ### Phase 5 — Data lifecycle and update behavior
+
 - [ ] Keep persistent records separate from replaceable application/runtime files, but still inside the same root folder.
 - [ ] Define update-in-place or side-by-side staging without overwriting user records.
 - [ ] Preserve configuration, trust material and node data during application replacement.
 - [ ] Provide backup/export guidance for the entire local data scope.
-- [ ] Ensure uninstall/removal behavior does not delete persistent data without explicit operator action.
+- [ ] Ensure removal behavior does not delete persistent data without explicit operator action.
 - **Exit gate:** update and removal tests prove preservation of local records.
 
 ### Phase 6 — Qualification and release
+
 - [ ] Automated tests: launcher, relative paths, bundle completeness, filesystem boundaries and missing-component diagnostics.
 - [ ] Runtime tests on each declared CPU architecture and supported Linux baseline.
 - [ ] Test extraction to paths containing spaces and non-ASCII characters.
@@ -122,9 +160,7 @@ No path in this tree is created as a symlink to a CIN-owned installation elsewhe
 - [ ] Update README and release instructions to describe extract-and-double-click usage.
 - **Exit gate:** all required CI and manual qualification gates pass; publish only the tested artifact.
 
-## 6. Acceptance criteria
-
-The workstream is complete only when all of the following are demonstrated:
+## 7. Acceptance criteria
 
 - [ ] Download is a single archive with exactly one top-level CIN directory.
 - [ ] Extracting it does not install packages or write CIN files outside the extracted directory.
@@ -138,7 +174,7 @@ The workstream is complete only when all of the following are demonstrated:
 - [ ] Third-party licenses and host requirements are documented.
 - [ ] CI and manual test evidence is linked from the release record.
 
-## 7. Out of scope for this workstream
+## 8. Out of scope
 
 - Automatic execution from every Linux distribution, architecture or desktop environment without qualification.
 - Bundling the Linux kernel, hardware drivers, firmware or the complete graphics stack.
@@ -146,10 +182,10 @@ The workstream is complete only when all of the following are demonstrated:
 - Implementing future certificate workflows or Phase 2 Package Engine capabilities merely to complete the packaging redesign.
 - Adding speculative security mechanisms unrelated to identified bundle, dependency, update or data-integrity risks.
 
-## 8. Progress tracking
+## 9. Progress tracking
 
 Only mark a task complete when implementation or documentation exists and its stated evidence has been inspected. A design statement, source file presence, or successful build alone is not proof that the user experience works. Record test environment, architecture, command, result and artifact/commit reference for each qualification gate.
 
-## 9. Immediate next action
+## 10. Immediate next action
 
-Execute Phase 0 against the active `MAIN/` implementation. Do not begin broad refactoring until the current application entry point, dependency graph, external filesystem writes and CI/release pipeline are known.
+Execute Phase 2: compare packaging approaches and build a minimal actual-Lobby bundle. Do not broadly refactor the application or select a packaging technology until the GTK/PyGObject runtime closure and relocation behavior have been demonstrated.
