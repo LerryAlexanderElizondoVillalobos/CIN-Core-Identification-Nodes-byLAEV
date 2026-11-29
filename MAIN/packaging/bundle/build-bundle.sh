@@ -96,6 +96,26 @@ done < <(find "$RUNTIME_PREFIX" -type f \
   -not -path '*/conda-meta/*' -print0)
 test -x "$STAGE/runtime/bin/python"
 test -x "$STAGE/runtime/bin/bash"
+cat > "$STAGE/configuration/fonts.conf" <<'FONTCONFIG'
+<?xml version="1.0"?>
+<!DOCTYPE fontconfig SYSTEM "urn:fontconfig:fonts.dtd">
+<fontconfig>
+  <dir prefix="relative">../runtime/share/fonts</dir>
+  <cachedir prefix="relative">../cache/fontconfig</cachedir>
+  <alias>
+    <family>sans-serif</family>
+    <prefer><family>DejaVu Sans</family></prefer>
+  </alias>
+  <alias>
+    <family>serif</family>
+    <prefer><family>DejaVu Serif</family></prefer>
+  </alias>
+  <alias>
+    <family>monospace</family>
+    <prefer><family>DejaVu Sans Mono</family></prefer>
+  </alias>
+</fontconfig>
+FONTCONFIG
 test -f "$STAGE/runtime/bin/conda-unpack"
 cat > "$STAGE/CIN_MAIN_LOBBY" <<'LAUNCHER'
 #!/bin/sh
@@ -130,27 +150,7 @@ export XDG_STATE_HOME="$ROOT/data/state"
 export XDG_DATA_DIRS="$RUNTIME/share:$ROOT/resources/share:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
 export XDG_CONFIG_DIRS="$RUNTIME/etc/xdg:${XDG_CONFIG_DIRS:-/etc/xdg}"
 export FONTCONFIG_PATH="$RUNTIME/etc/fonts"
-# Use a bundle-owned fontconfig file so host fonts cannot silently satisfy CIN's font lookup.
-cat > "$ROOT/configuration/fonts.conf" <<FONTCONFIG
-<?xml version="1.0"?>
-<!DOCTYPE fontconfig SYSTEM "fonts.dtd">
-<fontconfig>
-  <dir>$RUNTIME/share/fonts</dir>
-  <cachedir>$ROOT/cache/fontconfig</cachedir>
-  <alias>
-    <family>sans-serif</family>
-    <prefer><family>DejaVu Sans</family></prefer>
-  </alias>
-  <alias>
-    <family>serif</family>
-    <prefer><family>DejaVu Serif</family></prefer>
-  </alias>
-  <alias>
-    <family>monospace</family>
-    <prefer><family>DejaVu Sans Mono</family></prefer>
-  </alias>
-</fontconfig>
-FONTCONFIG
+# Fontconfig is generated at build time with relative bundle paths; no host font directories are searched.
 export FONTCONFIG_FILE="$ROOT/configuration/fonts.conf"
 if [[ -d "$RUNTIME/share/glib-2.0/schemas" ]]; then
   export GSETTINGS_SCHEMA_DIR="$RUNTIME/share/glib-2.0/schemas"
