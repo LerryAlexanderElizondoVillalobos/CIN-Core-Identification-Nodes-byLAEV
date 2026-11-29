@@ -36,6 +36,22 @@ class BundlePathContractTests(unittest.TestCase):
             for path in paths:
                 self.assertTrue(path.is_relative_to(root), f"{path} escaped {root}")
 
+    def test_launcher_redirects_home_xdg_and_temporary_files_into_bundle(self):
+        repo_root = Path(__file__).resolve().parents[3]
+        launcher = (repo_root / "MAIN/packaging/bundle/build-bundle.sh").read_text(encoding="utf-8")
+        required_contract = (
+            'export CIN_BUNDLE_ROOT="$ROOT"',
+            'export HOME="$ROOT/data/home"',
+            'export XDG_CONFIG_HOME="$ROOT/configuration/xdg"',
+            'export XDG_DATA_HOME="$ROOT/data/xdg"',
+            'export XDG_CACHE_HOME="$ROOT/cache/xdg"',
+            'export XDG_STATE_HOME="$ROOT/data/state"',
+            'export TMPDIR="$CIN_TEMP_DIR"',
+            'export PYTHONNOUSERSITE=1',
+        )
+        for contract in required_contract:
+            self.assertIn(contract, launcher)
+
     def test_bundle_mode_ignores_external_home_and_xdg_locations(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp) / "chosen CIN directory"
