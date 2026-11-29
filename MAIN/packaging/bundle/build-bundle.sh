@@ -83,6 +83,16 @@ desktop double-click behavior remain under qualification.
 README
 conda-pack -p "$RUNTIME_PREFIX" -o "$TMP/runtime.tar.gz" --format tar.gz
 tar -xzf "$TMP/runtime.tar.gz" -C "$STAGE/runtime"
+# Preserve license/notice files shipped inside the installed runtime packages.
+mkdir -p "$STAGE/licenses/runtime"
+while IFS= read -r -d '' license_file; do
+  relative="${license_file#"$RUNTIME_PREFIX"/}"
+  destination="$STAGE/licenses/runtime/$relative"
+  mkdir -p "$(dirname -- "$destination")"
+  cp -p "$license_file" "$destination"
+done < <(find "$RUNTIME_PREFIX" -type f \\
+  \\( -iname 'license*' -o -iname 'copying*' -o -iname 'notice*' \\) \\
+  -not -path '*/conda-meta/*' -print0)
 test -x "$STAGE/runtime/bin/python"
 test -x "$STAGE/runtime/bin/bash"
 test -f "$STAGE/runtime/bin/conda-unpack"
