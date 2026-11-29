@@ -2,7 +2,7 @@
 
 **Project:** CIN — Core Identification Nodes byLAEV  
 **Workstream:** Linux Main Lobby distribution redesign  
-**Status:** Phase 0 inventory and Phase 1 architecture completed; first runtime prototype passed CI on x86_64 and AArch64; bundle directory skeleton, bundle-native Deploy paths and package inventory generation have now been implemented; the latest launcher-isolation changes still require a fresh CI run; full native dependency closure, filesystem tracing, license-text audit and manual desktop double-click qualification remain pending  
+**Status:** Phase 0 inventory and Phase 1 architecture completed; first runtime prototype passed CI on x86_64 and AArch64; bundle directory skeleton, bundle-native Deploy paths and package inventory generation have now been implemented; the expanded CI run verified the bundle tree and component hashes but exposed a nounset/Conda activation issue in the new native-library audit; the audit step has been corrected and requires a fresh run; full native dependency closure, filesystem tracing, license-text review and manual desktop double-click qualification remain pending  
 **Target branch:** `feat/self-contained-main-lobby`  
 **Architecture:** `MAIN/ARCHITECTURE/MAIN_ARCHITECTURE_V2.md`
 
@@ -266,4 +266,4 @@ A release candidate is approved only when all of the following are evidenced:
 
 ### Immediate implementation queue
 
-The first implementation pass now provides the requested directory skeleton, bundle-local HOME/XDG locations, bundle-native Deploy paths, bundled OpenSSL resolution and a Conda package inventory. Next: run CI against the latest commits; inspect the resolved native dependency graph and loaded libraries; collect license texts; trace filesystem writes; add data-preserving update/rollback tests; and complete real file-manager double-click qualification. The final packaging technology remains provisional until dependency-closure evidence is available.
+The first implementation pass now provides the requested directory skeleton, bundle-local HOME/XDG locations, bundle-native Deploy paths, bundled OpenSSL resolution, a Conda package inventory, best-effort collection of runtime license/notice files and a SHA-256 component manifest. The expanded CI run verified 12,267 files on x86_64 and 12,291 on AArch64 and checked every recorded component hash; it then stopped at the native-library audit because the Conda activation script was sourced while Bash nounset was enabled. The workflow fix is committed, but its result has not yet been confirmed. Next: run CI against the latest commits; inspect the resolved native dependency graph and loaded libraries; collect license texts; trace filesystem writes; add data-preserving update/rollback tests; and complete real file-manager double-click qualification. The final packaging technology remains provisional until dependency-closure evidence is available.
