@@ -64,14 +64,12 @@ jobs:
           test -x "$RUNNER_TEMP/CIN bundle test/CIN/CIN_MAIN_LOBBY.desktop"
           desktop-file-validate "$RUNNER_TEMP/CIN bundle test/CIN/CIN_MAIN_LOBBY.desktop"
       - name: Launch extracted bundle in a sanitized host environment
-        env:
-          USER: ${{ github.actor }}
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/cin-clean-home"
           xvfb-run -a env -i \\
             HOME="$RUNNER_TEMP/cin-clean-home" \\
-            USER="$USER" LOGNAME="$USER" \\
+            USER="$(id -un)" LOGNAME="$(id -un)" \\
             PATH="/usr/bin:/bin" \\
             DISPLAY="$DISPLAY" XAUTHORITY="${XAUTHORITY:-}" \\
             XDG_RUNTIME_DIR="$XDG_RUNTIME_DIR" \\
