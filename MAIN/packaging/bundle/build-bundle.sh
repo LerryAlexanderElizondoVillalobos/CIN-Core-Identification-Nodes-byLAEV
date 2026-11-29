@@ -114,6 +114,8 @@ if [[ ! -x "$RUNTIME/bin/python" || ! -f "$ROOT/application/cin_main.py" ]]; the
   exit 1
 fi
 mkdir -p "$ROOT"/{configuration,data,storage,cache,logs,release}
+LOG_FILE="$ROOT/logs/main-lobby.log"
+touch "$LOG_FILE"
 export CIN_BUNDLE_ROOT="$ROOT"
 # Keep HOME and all XDG-managed application state inside this extracted directory.
 export HOME="$ROOT/data/home"
@@ -150,10 +152,10 @@ if command -v systemd-run >/dev/null 2>&1 && command -v systemctl >/dev/null 2>&
    && systemctl --user show-environment >/dev/null 2>&1 \
    && systemd-run --user --scope --unit=cin-main-lobby-preflight -- true >/dev/null 2>&1; then
   exec systemd-run --user --scope --unit=cin-main-lobby -- \
-    "$RUNTIME/bin/python" "$ROOT/application/cin_main.py" "$@"
+    "$RUNTIME/bin/python" "$ROOT/application/cin_main.py" "$@" >> "$LOG_FILE" 2>&1
 fi
-echo "CIN: host systemd scope unavailable; starting Lobby without per-application network enforcement." >&2
-exec "$RUNTIME/bin/python" "$ROOT/application/cin_main.py" "$@"
+echo "CIN: host systemd scope unavailable; starting Lobby without per-application network enforcement." >> "$LOG_FILE"
+exec "$RUNTIME/bin/python" "$ROOT/application/cin_main.py" "$@" >> "$LOG_FILE" 2>&1
 LAUNCHER
 chmod 0755 "$STAGE/CIN_MAIN_LOBBY.sh"
 cat > "$STAGE/CIN_MAIN_LOBBY.desktop" <<'DESKTOP'
