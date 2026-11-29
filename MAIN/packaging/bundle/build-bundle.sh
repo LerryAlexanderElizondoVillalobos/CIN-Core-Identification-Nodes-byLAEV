@@ -125,6 +125,15 @@ export XDG_CONFIG_HOME="$ROOT/configuration/xdg"
 export XDG_DATA_HOME="$ROOT/data/xdg"
 export XDG_CACHE_HOME="$ROOT/cache/xdg"
 export XDG_STATE_HOME="$ROOT/data/state"
+export XDG_DATA_DIRS="$RUNTIME/share:$ROOT/resources/share:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
+export XDG_CONFIG_DIRS="$RUNTIME/etc/xdg:${XDG_CONFIG_DIRS:-/etc/xdg}"
+export FONTCONFIG_PATH="$RUNTIME/etc/fonts"
+if [[ -f "$RUNTIME/etc/fonts/fonts.conf" ]]; then
+  export FONTCONFIG_FILE="$RUNTIME/etc/fonts/fonts.conf"
+fi
+if [[ -d "$RUNTIME/share/glib-2.0/schemas" ]]; then
+  export GSETTINGS_SCHEMA_DIR="$RUNTIME/share/glib-2.0/schemas"
+fi
 export TMPDIR="$CIN_TEMP_DIR"
 export PYTHONNOUSERSITE=1
 mkdir -p "$HOME" "$CIN_TEMP_DIR" "$XDG_CONFIG_HOME" "$XDG_DATA_HOME" "$XDG_CACHE_HOME" "$XDG_STATE_HOME"
