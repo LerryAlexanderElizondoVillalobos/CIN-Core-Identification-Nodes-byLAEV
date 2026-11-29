@@ -70,7 +70,7 @@ cat > "$STAGE/CIN_MAIN_LOBBY.desktop" <<'DESKTOP'
 Type=Application
 Name=CIN Main Lobby
 Comment=Core Identification Nodes byLAEV
-Exec=/bin/sh -c 'exec "$(dirname -- "$1")/CIN_MAIN_LOBBY"' cin-main %k
+Exec=/bin/sh -c "exec \"\$(dirname -- \"\$1\")/CIN_MAIN_LOBBY\"" cin-main %k
 Icon=applications-system
 Terminal=false
 Categories=Utility;
