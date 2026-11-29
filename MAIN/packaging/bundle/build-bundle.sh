@@ -16,6 +16,7 @@ TMP="$(mktemp -d)"
 cleanup() { rm -rf "$TMP"; }
 trap cleanup EXIT
 mkdir -p "$STAGE"/{application,runtime,libraries,dependencies,engines,packages,certificates,resources,configuration,data,storage,cache,logs,licenses,release}
+cp "$ROOT/MAIN/packaging/bundle/DEPENDENCY_AUDIT.md" "$STAGE/release/dependency-audit.md"
 cat > "$STAGE/libraries/README.md" <<'README'
 # CIN native libraries
 
@@ -205,7 +206,10 @@ build_info.write_text(json.dumps({
     "architecture": arch,
     "build_platform": platform.platform(),
     "runtime": "conda-forge Python 3.12 / GTK4 / PyGObject / OpenSSL",
+    "runtime_environment_definition": "MAIN/packaging/bundle/runtime-environment.yml",
     "package_inventory": "package-inventory.json",
+    "exact_runtime_solution": "runtime-explicit-spec.txt",
+    "dependency_audit": "dependency-audit.md",
     "qualification": "prototype-not-for-production"
 }, indent=2) + "\n", encoding="utf-8")
 PY
