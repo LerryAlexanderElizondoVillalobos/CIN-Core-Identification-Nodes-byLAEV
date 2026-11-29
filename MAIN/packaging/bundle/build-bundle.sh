@@ -52,6 +52,27 @@ cat > "$STAGE/resources/cin-main-lobby.svg" <<'SVG'
 SVG
 cp "$ROOT/MAIN/app/launcher/cin_main.py" "$STAGE/application/cin_main.py"
 cp -a "$ROOT/MAIN/app/settings" "$STAGE/application/settings"
+cat > "$STAGE/README.md" <<'README'
+# CIN Main Lobby — Self-Contained Directory
+
+1. Extract this archive into the final directory where you want CIN to remain.
+2. Open the extracted `CIN/` folder.
+3. Double-click `CIN_MAIN_LOBBY`.
+
+No CIN installer or system package installation is required. The bundled
+Python/GTK runtime and application dependencies are stored inside this folder.
+The Lobby is designed to start offline; Internet is needed only for functions
+that explicitly use the official deployment channel.
+
+If your Linux file manager blocks downloaded executables, mark
+`CIN_MAIN_LOBBY` as executable using the file's Properties dialog, then launch
+it again. Do not move this prototype after its first launch: its Conda runtime
+performs a one-time prefix adjustment at the chosen extraction location.
+
+This is a development prototype, not a production-qualified release. The
+supported Linux baseline, full native dependency closure, license notices and
+desktop double-click behavior remain under qualification.
+README
 conda-pack -p "$RUNTIME_PREFIX" -o "$TMP/runtime.tar.gz" --format tar.gz
 tar -xzf "$TMP/runtime.tar.gz" -C "$STAGE/runtime"
 test -x "$STAGE/runtime/bin/python"
@@ -159,6 +180,28 @@ build_info.write_text(json.dumps({
     "package_inventory": "package-inventory.json",
     "qualification": "prototype-not-for-production"
 }, indent=2) + "\n", encoding="utf-8")
+PY
+python3 - "$STAGE" <<'PY'
+import hashlib, json, sys
+from pathlib import Path
+
+root = Path(sys.argv[1]).resolve()
+manifest_path = root / "release" / "component-manifest.json"
+components = []
+for path in sorted(p for p in root.rglob("*") if p.is_file() and p != manifest_path):
+    digest = hashlib.sha256(path.read_bytes()).hexdigest()
+    components.append({
+        "path": path.relative_to(root).as_posix(),
+        "size": path.stat().st_size,
+        "sha256": digest,
+    })
+manifest_path.write_text(json.dumps({
+    "schema": 1,
+    "root": "CIN",
+    "integrity": "sha256",
+    "signed": False,
+    "components": components,
+}, indent=2) + "\\n", encoding="utf-8")
 PY
 ARCHIVE="$OUTPUT_DIR/CIN_Main_Lobby_linux_$ARCH.tar.gz"
 tar -czf "$ARCHIVE" -C "$OUTPUT_DIR" CIN
