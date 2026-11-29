@@ -1,0 +1,10 @@
+name: cin-bundle
+channels:
+  - conda-forge
+channel_priority: strict
+dependencies:
+  - python=3.12
+  - pygobject
+  - gtk4
+  - openssl
+  - conda-pack
