@@ -45,7 +45,7 @@ CIN/
 └── release/                    # release manifest, versions and build metadata
 ```
 
-All CIN-owned runtime writes must resolve beneath the canonical bundle root. The application must derive this root from its own executable location, not the shell's current working directory. Paths containing spaces and non-ASCII characters must be supported.
+All CIN-owned runtime writes must resolve beneath the canonical bundle root. The application must derive this root from its own executable location, not the shell's current working directory. The archive must work when extracted directly into any user-selected destination. If the selected runtime requires a one-time local prefix adjustment on first launch, the launcher performs it inside the bundle. Paths containing spaces and non-ASCII characters must be supported.
 
 The data boundary is within the same directory: replaceable application/runtime files remain separate from persistent configuration and node records, but no CIN-owned data is redirected to `~/.config`, `~/.local/share`, `~/.cache`, `/tmp` or another external path during normal operation.
 
@@ -57,7 +57,7 @@ The current implementation is Python 3 with GTK 4 through PyGObject. It also inv
 
 The following are not expected to be bundled as application dependencies: Linux kernel, CPU architecture/ABI baseline, device firmware, GPU/display drivers, display server or desktop session, and kernel/system services. If a feature requires a host service (for example systemd user manager and cgroup networking policy), its requirement must be documented and its behavior must fail honestly when unavailable.
 
-No final bundling technology is selected yet. Phase 0 inventory and Phase 2 prototype in the workplan must compare viable options against the actual GTK/PyGObject dependency graph, relocatability, license obligations, architecture support, and filesystem isolation. Do not replace the UI toolkit or remove existing behavior merely to simplify packaging without a documented technical comparison.
+No final bundling technology is selected yet. The first prototype evaluates a Conda-forge runtime containing Python, GTK 4, PyGObject and OpenSSL, packaged with conda-pack. Official PyGObject guidance documents Conda as a supported way to install GTK 4/PyGObject, and Conda-forge publishes GTK 4 and PyGObject builds for Linux x86_64 and AArch64. Conda-pack can create an archive usable on a target without a Conda installation, but its documented caveat is that after `conda-unpack` runs, that environment cannot subsequently be relocated. Therefore the prototype must be extracted into the user's final chosen directory before first launch; post-first-launch folder movement is not assumed. PyGObject's own deployment guide notes that Linux deployment has no single simple strategy and points to PyInstaller-based deployment as another option. The prototype will compare these trade-offs before a final technology decision. Sources: [PyGObject Getting Started](https://pygobject.gnome.org/getting_started.html), [PyGObject Application Deployment](https://gnome.pages.gitlab.gnome.org/pygobject/guide/deploy.html), [Conda-forge GTK 4](https://anaconda.org/conda-forge/gtk4), [Conda-forge PyGObject](https://anaconda.org/conda-forge/pygobject), [Conda-pack usage and caveats](https://conda.github.io/conda-pack/). Do not replace the UI toolkit or remove existing behavior merely to simplify packaging without a documented technical comparison.
 
 ## 5. Launcher and desktop icon
 
@@ -95,7 +95,7 @@ The Phase 2 Package Engine, when implemented, manages engine packages below `eng
 
 The target release is one compressed archive whose extraction yields exactly one top-level `CIN/` directory. The final archive extension/compression is selected after the prototype confirms compatibility with supported Linux environments. It must not be a Debian system package or a multi-file download set.
 
-A release is publishable only after the archive has passed dependency completeness, clean-environment launch, relocation, local filesystem boundary, data-preservation, architecture and manual double-click qualification.
+A release is publishable only after the archive has passed dependency completeness, clean-environment launch from a user-selected extraction destination, local filesystem boundary, data-preservation, architecture and manual double-click qualification. Moving the folder after first launch is claimed only if separately tested.
 
 ## 9. Compatibility and honesty
 
