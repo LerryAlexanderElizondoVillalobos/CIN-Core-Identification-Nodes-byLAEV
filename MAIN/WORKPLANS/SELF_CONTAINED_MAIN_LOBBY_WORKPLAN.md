@@ -23,7 +23,7 @@ The normal user experience must not install CIN files into Linux system or user-
 7. **No dependency installation:** no `apt install`, `pip install`, `npm install`, or equivalent dependency installation during extraction or first launch.
 8. **Internal paths:** resolve application resources, engines, libraries, configuration and data relative to the bundle root, not the current working directory.
 9. **All CIN state stays inside:** configuration, cache, logs, deployment state and persistent node data are stored in designated subdirectories below the bundle root.
-10. **Relocatable directory:** moving the whole directory to another location on a compatible Linux system must not break launch or internal references.
+10. **User-selected extraction path:** the archive must work when extracted directly into the user's chosen destination. If the runtime needs a one-time prefix adjustment, the launcher performs it locally on first launch. Moving the folder after that first launch is a separate capability and must not be promised unless the selected packaging technology passes a dedicated relocation test.
 11. **Preserve data:** application updates must not silently overwrite persistent node records or user configuration.
 12. **Honest compatibility:** document unavoidable host requirements (kernel, CPU architecture, graphics/display stack, and any libraries or interfaces that cannot reasonably be bundled). Do not claim universal Linux compatibility.
 
@@ -116,10 +116,10 @@ The present build is **not self-contained**. GTK/PyGObject, Python, OpenSSL, sys
 - [ ] Compare viable packaging approaches against the actual GTK 4/PyGObject dependency graph.
 - [ ] Build a minimal bundle containing the actual Lobby and its selected runtime.
 - [ ] Launch it from its extracted directory without relying on the repository checkout.
-- [ ] Move the directory to a different path and launch again.
+- [ ] Extract the archive directly into multiple arbitrary destination paths and launch from each fresh extraction; separately test whether a bundle can be moved after first launch.
 - [ ] Run with a sanitized environment to detect accidental reliance on user-wide packages and environment variables.
 - [ ] Trace filesystem writes and confirm CIN-owned writes remain below the bundle root.
-- **Exit gate:** prototype starts and passes relocation and filesystem-boundary tests on a declared target Linux environment.
+- **Exit gate:** prototype starts from user-selected extraction paths and passes filesystem-boundary tests on a declared target Linux environment; post-first-launch relocation support is measured and documented.
 
 ### Phase 3 — Complete runtime and dependency integration
 
@@ -166,7 +166,7 @@ The present build is **not self-contained**. GTK/PyGObject, Python, OpenSSL, sys
 - [ ] Extracting it does not install packages or write CIN files outside the extracted directory.
 - [ ] The Lobby is already prepared; no separate installer is required.
 - [ ] Double-clicking the included launcher starts the Lobby on a supported target Linux system.
-- [ ] The application works after moving the complete directory to another path.
+- [ ] The application works when extracted directly into a user-selected path; post-first-launch move support is claimed only if separately demonstrated.
 - [ ] Application runtime and feasible dependencies are loaded from inside the bundle.
 - [ ] No CIN-owned configuration, data, cache, logs or storage are written outside the bundle.
 - [ ] No dependency is fetched or installed on first launch.
