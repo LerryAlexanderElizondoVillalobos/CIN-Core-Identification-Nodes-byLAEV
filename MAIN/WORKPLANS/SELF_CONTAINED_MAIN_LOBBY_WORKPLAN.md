@@ -2,7 +2,7 @@
 
 **Project:** CIN — Core Identification Nodes byLAEV  
 **Workstream:** Linux Main Lobby distribution redesign  
-**Status:** Phase 0 inventory and Phase 1 architecture completed; first runtime prototype passed CI on x86_64 and AArch64; bundle directory skeleton, bundle-native Deploy paths and package inventory generation have now been implemented; the expanded CI run verified the bundle tree and component hashes but exposed a nounset/Conda activation issue in the new native-library audit; the audit step has been corrected and requires a fresh run; full native dependency closure, filesystem tracing, license-text review and manual desktop double-click qualification remain pending  
+**Status:** Phase 0 inventory and Phase 1 architecture completed; first runtime prototype passed CI on x86_64 and AArch64; bundle directory skeleton, bundle-native Deploy paths and package inventory generation have now been implemented; the expanded CI run verified the bundle tree and component hashes and successfully loaded GTK/GLib/introspection/OpenSSL from the bundle, then exposed an unset DISPLAY variable in the sanitized Xvfb launch; that CI invocation has been corrected. The builder/runtime environments have now been separated and an explicit runtime dependency inventory plus ELF dependency scan have been added; the new workflow run must confirm the solver and launch tests. Full host-library classification, filesystem tracing, license-text review and manual desktop double-click qualification remain pending  
 **Target branch:** `feat/self-contained-main-lobby`  
 **Architecture:** `MAIN/ARCHITECTURE/MAIN_ARCHITECTURE_V2.md`
 
@@ -128,7 +128,12 @@ Evidence: [GitHub Actions run #5](https://github.com/LerryAlexanderElizondoVilla
 
 ### Phase 3 — Complete runtime and dependency integration
 
-- [ ] Bundle all feasible runtime components, shared libraries and application packages.
+- [x] Define a dedicated runtime environment separate from build-only packaging tools.
+- [x] Explicitly request the Python 3.12, Bash, GTK4, PyGObject, GLib, GObject Introspection, Cairo, Pango, HarfBuzz, GdkPixbuf, Graphene, libepoxy, Wayland/X11 client, font, OpenSSL and CA-certificate runtime families.
+- [x] Record the exact resolved runtime package URLs/builds and package license metadata in the generated bundle.
+- [x] Add a dependency audit document distinguishing bundled runtime packages from unavoidable Linux host services and ABI requirements.
+- [x] Add CI checks for required direct packages, exclusion of build-only conda-pack, and unresolved ELF dependencies.
+- [ ] Classify every external ELF dependency reported by CI and prove it belongs only to the documented host ABI/display/driver boundary.
 - [ ] Add third-party license and notice files.
 - [ ] Make launcher paths independent of the current working directory.
 - [ ] Make configuration, data, storage, cache and logs bundle-local.
@@ -220,8 +225,9 @@ This section converts the remaining work into an executable sequence. Work proce
 
 ### Step 3 — Build a reproducible directory payload
 
-- [ ] Build the runtime from a locked or explicitly recorded Conda-forge package solution.
-- [ ] Include the complete Python/GTK4/PyGObject/OpenSSL runtime and all package metadata needed for license inventory.
+- [x] Record the exact resolved Conda-forge package solution per architecture in `release/runtime-explicit-spec.txt` (reproducible input for later lock-file generation).
+- [x] Include the dedicated Python/GTK4/PyGObject/OpenSSL runtime and package metadata needed for license inventory.
+- [ ] Convert the recorded explicit solutions into reviewed, committed per-platform lock files and define update cadence.
 - [x] Generate the folder tree, launchers, icon/resources, package directories and release metadata.
 - [x] Generate a Conda package inventory in the bundle release metadata.
 - [ ] Ensure the archive contains one top-level `CIN/` directory and no repository checkout paths (prototype CI has already checked the single root; rerun against the latest builder).
@@ -231,7 +237,9 @@ This section converts the remaining work into an executable sequence. Work proce
 
 - [ ] Launch with `HOME`, `XDG_*`, `PYTHONPATH`, `PYTHONUSERBASE`, `LD_LIBRARY_PATH` and `PATH` sanitized/controlled.
 - [ ] Disable Python user site packages and verify imports resolve from the bundle runtime.
-- [ ] Inspect loaded shared libraries and executable resolution for GTK, GLib, introspection, OpenSSL and Python.
+- [x] Inspect loaded shared libraries for GTK, GLib, introspection and OpenSSL in CI.
+- [x] Add an ELF dependency scan over runtime executables and shared objects; unresolved entries fail CI.
+- [ ] Review and classify all external paths printed by the ELF and process-map audits.
 - [ ] Trace file creation and modification during startup, navigation, settings and a deployment dry-run; classify host-owned writes separately from CIN-owned writes.
 - [ ] Fail tests when a CIN-owned path escapes the canonical root.
 - [ ] Run fresh extraction tests in paths with spaces and non-ASCII characters.
@@ -266,4 +274,4 @@ A release candidate is approved only when all of the following are evidenced:
 
 ### Immediate implementation queue
 
-The first implementation pass now provides the requested directory skeleton, bundle-local HOME/XDG locations, bundle-native Deploy paths, bundled OpenSSL resolution, a Conda package inventory, best-effort collection of runtime license/notice files and a SHA-256 component manifest. The expanded CI run verified 12,267 files on x86_64 and 12,291 on AArch64 and checked every recorded component hash; it then stopped at the native-library audit because the Conda activation script was sourced while Bash nounset was enabled. The workflow fix is committed, but its result has not yet been confirmed. Next: run CI against the latest commits; inspect the resolved native dependency graph and loaded libraries; collect license texts; trace filesystem writes; add data-preserving update/rollback tests; and complete real file-manager double-click qualification. The final packaging technology remains provisional until dependency-closure evidence is available.
+The implementation now separates the build-only environment (`conda-pack`) from the shipped runtime, explicitly requests the GTK/PyGObject/GLib/GObject Introspection/Cairo/Pango/HarfBuzz/GdkPixbuf/Graphene/libepoxy/Wayland/X11/font/OpenSSL/CA-certificate package families, records the exact per-architecture package solution and license metadata, embeds the dependency boundary audit, and scans runtime ELF objects for unresolved dependencies. The previous expanded CI run confirmed GTK 4, GLib, GObject Introspection and OpenSSL were loaded from the extracted bundle on both architectures; the sanitized launch then failed because the workflow expanded `DISPLAY` before Xvfb created it. That workflow defect has been corrected. The latest dependency split and ELF scan still require a fresh CI result. The expanded CI run verified 12,267 files on x86_64 and 12,291 on AArch64 and checked every recorded component hash; it then stopped at the native-library audit because the Conda activation script was sourced while Bash nounset was enabled. The workflow fix is committed, but its result has not yet been confirmed. Next: run CI against the latest commits; inspect the resolved native dependency graph and loaded libraries; collect license texts; trace filesystem writes; add data-preserving update/rollback tests; and complete real file-manager double-click qualification. The final packaging technology remains provisional until dependency-closure evidence is available.
