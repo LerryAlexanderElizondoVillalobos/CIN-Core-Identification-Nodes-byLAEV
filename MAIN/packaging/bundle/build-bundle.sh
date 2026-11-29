@@ -2,9 +2,9 @@
 set -euo pipefail
 ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../.." && pwd -P)"
 OUTPUT_DIR="${1:-$ROOT/dist}"
-RUNTIME_PREFIX="${CONDA_PREFIX:-}"
+RUNTIME_PREFIX="${CIN_RUNTIME_PREFIX:-}"
 if [[ -z "$RUNTIME_PREFIX" || ! -x "$RUNTIME_PREFIX/bin/python" ]]; then
-  echo "Activate the cin-bundle Conda environment before building." >&2
+  echo "Set CIN_RUNTIME_PREFIX to the prepared CIN Main Lobby runtime environment before building." >&2
   exit 2
 fi
 command -v conda-pack >/dev/null || { echo "conda-pack is required in the build environment." >&2; exit 2; }
@@ -166,6 +166,15 @@ the inventory with every redistributed component and verify required notices.
 Do not publish this prototype as a production release.
 NOTICES
 ARCH="$(uname -m)"
+# Record the exact resolved package URLs used to construct this runtime.
+if command -v micromamba >/dev/null 2>&1; then
+  micromamba list --explicit --prefix "$RUNTIME_PREFIX" > "$STAGE/release/runtime-explicit-spec.txt"
+elif command -v conda >/dev/null 2>&1; then
+  conda list --explicit --prefix "$RUNTIME_PREFIX" > "$STAGE/release/runtime-explicit-spec.txt"
+else
+  echo "Cannot record exact runtime package solution: micromamba/conda unavailable." >&2
+  exit 2
+fi
 python3 - "$STAGE/release/build-info.json" "$STAGE/release/package-inventory.json" "$RUNTIME_PREFIX" "$ARCH" <<'PY'
 import json, platform, sys
 from pathlib import Path
