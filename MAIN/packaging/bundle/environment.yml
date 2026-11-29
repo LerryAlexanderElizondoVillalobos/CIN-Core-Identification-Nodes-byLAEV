@@ -1,0 +1,7 @@
+name: cin-bundle-builder
+channels:
+  - conda-forge
+channel_priority: strict
+dependencies:
+  - python=3.12
+  - conda-pack

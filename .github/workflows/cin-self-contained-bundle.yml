@@ -1,0 +1,299 @@
+name: CIN — Self-Contained Main Lobby Bundle Prototype
+
+on:
+  push:
+    branches:
+      - feat/self-contained-main-lobby
+    paths:
+      - "MAIN/app/**"
+      - "MAIN/packaging/bundle/**"
+      - "MAIN/tests/**"
+      - ".github/workflows/cin-self-contained-bundle.yml"
+  pull_request:
+    paths:
+      - "MAIN/app/**"
+      - "MAIN/packaging/bundle/**"
+      - "MAIN/tests/**"
+      - ".github/workflows/cin-self-contained-bundle.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  bundle-prototype:
+    name: Build and launch bundled Lobby (${{ matrix.arch }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            arch: x86_64
+          - runner: ubuntu-24.04-arm
+            arch: aarch64
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare bundled GTK4/PyGObject runtime
+        uses: mamba-org/setup-micromamba@v2
+        with:
+          environment-file: MAIN/packaging/bundle/environment.yml
+          environment-name: cin-bundle
+          cache-environment: true
+      - name: Resolve the dedicated runtime environment
+        run: |
+          set -euo pipefail
+          RUNTIME_PREFIX="$RUNNER_TEMP/cin-main-lobby-runtime"
+          micromamba create --yes --prefix "$RUNTIME_PREFIX" --file MAIN/packaging/bundle/runtime-environment.yml
+          echo "CIN_RUNTIME_PREFIX=$RUNTIME_PREFIX" >> "$GITHUB_ENV"
+      - name: Install CI-only display test tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb desktop-file-utils
+      - name: Start CI user's systemd manager for the network-scope smoke test
+        run: |
+          sudo loginctl enable-linger "$(id -un)"
+          sudo systemctl start "user@$(id -u).service"
+          echo "XDG_RUNTIME_DIR=/run/user/$(id -u)" >> "$GITHUB_ENV"
+          echo "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$(id -u)/bus" >> "$GITHUB_ENV"
+      - name: Run repository unit tests
+        shell: bash -el {0}
+        run: python -m unittest discover -s MAIN/tests -v
+
+      - name: Validate bundle builder syntax
+        run: bash -n MAIN/packaging/bundle/build-bundle.sh
+      - name: Build one-directory bundle archive
+        shell: bash -el {0}
+        run: |
+          bash MAIN/packaging/bundle/build-bundle.sh "$RUNNER_TEMP/cin-bundle-dist"
+          test -s "$RUNNER_TEMP/cin-bundle-dist/CIN_Main_Lobby_linux_${{ matrix.arch }}.tar.gz"
+      - name: Inspect archive layout and extract to a path containing spaces
+        run: |
+          set -euo pipefail
+          ARCHIVE="$RUNNER_TEMP/cin-bundle-dist/CIN_Main_Lobby_linux_${{ matrix.arch }}.tar.gz"
+          test "$(tar -tzf "$ARCHIVE" | awk -F/ 'NF {print $1}' | sort -u | wc -l)" -eq 1
+          test "$(tar -tzf "$ARCHIVE" | awk -F/ 'NF {print $1}' | sort -u)" = "CIN"
+          mkdir -p "$RUNNER_TEMP/CIN bundle test"
+          tar -xzf "$ARCHIVE" -C "$RUNNER_TEMP/CIN bundle test"
+          test -x "$RUNNER_TEMP/CIN bundle test/CIN/CIN_MAIN_LOBBY"
+          test -x "$RUNNER_TEMP/CIN bundle test/CIN/CIN_MAIN_LOBBY.desktop"
+          desktop-file-validate "$RUNNER_TEMP/CIN bundle test/CIN/CIN_MAIN_LOBBY.desktop"
+          python3 - "$RUNNER_TEMP/CIN bundle test/CIN" <<'PY'
+          import hashlib, json, sys
+          from pathlib import Path
+
+          root = Path(sys.argv[1])
+          manifest = json.loads((root / "release/component-manifest.json").read_text())
+          assert manifest["root"] == "CIN" and manifest["integrity"] == "sha256"
+          assert manifest["signed"] is False
+          for item in manifest["components"]:
+              path = root / item["path"]
+              assert path.is_file(), item["path"]
+              assert path.stat().st_size == item["size"], item["path"]
+              assert hashlib.sha256(path.read_bytes()).hexdigest() == item["sha256"], item["path"]
+          required = ("application", "runtime", "libraries", "dependencies", "engines",
+                      "packages", "certificates", "configuration", "data", "storage",
+                      "resources", "licenses", "logs", "cache", "release")
+          assert all((root / name).is_dir() for name in required)
+          print(f"PASS: {len(manifest['components'])} bundled files and all directory contracts verified")
+          inventory = json.loads((root / "release/package-inventory.json").read_text())
+          names = {item["name"] for item in inventory}
+          required_packages = {
+              "python", "bash", "gtk4", "pygobject", "glib",
+              "gobject-introspection", "cairo", "pango", "harfbuzz",
+              "gdk-pixbuf", "graphene", "epoxy", "wayland",
+              "libxkbcommon", "libglvnd", "xorg-libx11", "xorg-libxext",
+              "dbus", "openssl", "ca-certificates", "certifi",
+              "fontconfig", "freetype", "font-ttf-dejavu",
+              "fonts-conda-forge", "adwaita-icon-theme",
+          }
+          missing = required_packages - names
+          assert not missing, f"Runtime package inventory missing: {sorted(missing)}"
+          assert "conda-pack" not in names, "Build-only conda-pack leaked into the shipped runtime"
+          assert (root / "release/runtime-explicit-spec.txt").is_file()
+          assert (root / "runtime/share/icons/Adwaita/index.theme").is_file()
+          dejavu_fonts = list((root / "runtime").rglob("DejaVuSans.ttf"))
+          assert dejavu_fonts, "Bundled DejaVu Sans font file is missing"
+          fc_match = root / "runtime/bin/fc-match"
+          assert fc_match.is_file(), "Bundled fontconfig fc-match utility is missing"
+          import os, subprocess
+          font_env = os.environ.copy()
+          relocate = subprocess.run(
+              [str(root / "runtime/bin/python"), str(root / "runtime/bin/conda-unpack")],
+              capture_output=True, text=True, env=font_env, cwd=root,
+          )
+          if relocate.returncode:
+              raise AssertionError(f"Bundled runtime relocation failed: {relocate.stdout} {relocate.stderr}")
+          (root / "release/.runtime-relocated").touch()
+          print(f"Bundled DejaVu font files: {[str(p.relative_to(root)) for p in dejavu_fonts[:20]]}")
+          font_env.update({
+              "FONTCONFIG_PATH": str(root / "configuration"),
+              "FONTCONFIG_FILE": str(root / "configuration/fonts.conf"),
+              "XDG_DATA_DIRS": str(root / "runtime/share"),
+              "HOME": str(root / "data/home"),
+              "XDG_CACHE_HOME": str(root / "cache/xdg"),
+          })
+          matched = subprocess.run(
+              [str(fc_match), "-f", "%{file}", "DejaVu Sans"],
+              capture_output=True, text=True, env=font_env, cwd=root, check=True,
+          ).stdout.strip()
+          print(f"Fontconfig matched DejaVu Sans: {matched!r}")
+          listing = subprocess.run([str(root / "runtime/bin/fc-list"), "-f", "%{file}", "DejaVu Sans"], capture_output=True, text=True, env=font_env, cwd=root)
+          print(f"Fontconfig bundled font inventory: {listing.stdout[:4000]!r}")
+          print(f"Fontconfig diagnostics: {listing.stderr[:2000]!r}")
+          assert matched and Path(matched).resolve().is_relative_to(root), f"Font resolved outside bundle: {matched}"
+          print(f"PASS: {len(names)} runtime packages recorded; build-only tools excluded; fonts/icons resolve locally")
+          PY
+      - name: Audit ELF dependency resolution
+        run: |
+          set -euo pipefail
+          python3 - "$RUNNER_TEMP/CIN bundle test/CIN/runtime" <<'PY'
+          import subprocess, sys
+          from pathlib import Path
+
+          runtime = Path(sys.argv[1])
+          candidates = [p for p in runtime.rglob("*") if p.is_file()]
+          seen = set()
+          unresolved = []
+          host = set()
+          inspected = 0
+          for binary in candidates:
+              try:
+                  with binary.open("rb") as stream:
+                      is_elf = stream.read(4) == b"\x7fELF"
+                  if not is_elf:
+                      continue
+              except OSError:
+                  continue
+              result = subprocess.run(["ldd", str(binary)], capture_output=True, text=True)
+              output = result.stdout + result.stderr
+              inspected += 1
+              for line in output.splitlines():
+                  if "not found" in line:
+                      unresolved.append((str(binary), line.strip()))
+                      continue
+                  if "=>" in line:
+                      target = line.split("=>", 1)[1].strip().split(" ", 1)[0]
+                  elif line.lstrip().startswith("/"):
+                      target = line.strip().split(" ", 1)[0]
+                  else:
+                      continue
+                  if target.startswith("/") and not target.startswith(str(runtime)):
+                      seen.add(target)
+          if not inspected:
+              raise SystemExit("No ELF runtime objects were inspected; dependency scan is invalid")
+          if unresolved:
+              raise SystemExit("Unresolved ELF dependencies:\\n" + "\\n".join(f"{a}: {b}" for a,b in unresolved))
+          host = sorted(seen)
+          print(f"PASS: inspected {inspected} ELF objects; no unresolved shared libraries")
+          print("Host-resolved ELF dependencies requiring classification:")
+          for path in host:
+              print(f"HOST-ELF: {path}")
+          PY
+      - name: Verify GTK, introspection and OpenSSL libraries load from the bundle
+        run: |
+          set -euo pipefail
+          BUNDLE="$RUNNER_TEMP/CIN bundle test/CIN"
+          export CIN_BUNDLE_ROOT="$BUNDLE"
+          export HOME="$BUNDLE/data/home"
+          export XDG_CONFIG_HOME="$BUNDLE/configuration/xdg"
+          export XDG_DATA_HOME="$BUNDLE/data/xdg"
+          export XDG_CACHE_HOME="$BUNDLE/cache/xdg"
+          export PYTHONNOUSERSITE=1
+          set +u
+          source "$BUNDLE/runtime/bin/activate"
+          set -u
+          "$BUNDLE/runtime/bin/python" - <<'PY'
+          import os
+          from pathlib import Path
+          import gi
+          import ssl
+
+          gi.require_version("Gtk", "4.0")
+          from gi.repository import Gtk, Gio, GLib
+
+          root = Path(os.environ["CIN_BUNDLE_ROOT"]).resolve()
+          maps = Path("/proc/self/maps").read_text(encoding="utf-8")
+          required = ("libgtk-4", "libgirepository", "libssl", "libcrypto",
+                      "libglib-2.0", "libgobject-2.0", "libgio-2.0", "libcairo")
+          for library in required:
+              matches = [line for line in maps.splitlines() if library in line and "/" in line]
+              if not matches:
+                  raise SystemExit(f"Required library was not loaded: {library}")
+              if not any(str(root) in line for line in matches):
+                  raise SystemExit(f"{library} was not loaded from the CIN bundle: {matches}")
+          external = sorted({
+              line.split()[-1].removesuffix(" (deleted)")
+              for line in maps.splitlines()
+              if "/" in line and str(root) not in line
+          })
+          print("Host-provided mapped libraries (dependency audit):")
+          for path in external:
+              print(f"HOST: {path}")
+          print(f"PASS: GTK {Gtk.get_major_version()}, GLib and OpenSSL {ssl.OPENSSL_VERSION} load from {root}")
+          PY
+      - name: Launch extracted bundle in a sanitized host environment
+        run: |
+          set -euo pipefail
+          BUNDLE="$RUNNER_TEMP/CIN bundle test/CIN"
+          export CIN_CLEAN_HOME="$RUNNER_TEMP/cin-clean-home"
+          export CIN_XDG_RUNTIME_DIR="$XDG_RUNTIME_DIR"
+          export CIN_DBUS_SESSION_BUS_ADDRESS="$DBUS_SESSION_BUS_ADDRESS"
+          mkdir -p "$CIN_CLEAN_HOME"
+          xvfb-run -a bash -c '
+            exec env -i \
+              HOME="$CIN_CLEAN_HOME" \
+              USER="$(id -un)" LOGNAME="$(id -un)" \
+              PATH="/usr/bin:/bin" \
+              DISPLAY="$DISPLAY" \
+              XDG_RUNTIME_DIR="$CIN_XDG_RUNTIME_DIR" \
+              DBUS_SESSION_BUS_ADDRESS="$CIN_DBUS_SESSION_BUS_ADDRESS" \
+              GDK_BACKEND=x11 PYTHONNOUSERSITE=1 \
+              "$1" --smoke-test
+          ' cin-clean-launch "$BUNDLE/CIN_MAIN_LOBBY"
+          test -z "$(find "$CIN_CLEAN_HOME" -mindepth 1 -print -quit)"
+          grep -q "PASS: Lobby navigation and CIN-only network OFF/ON policy work." "$BUNDLE/logs/main-lobby.log"
+          test -d "$RUNNER_TEMP/cin-clean-home"
+          test -z "$(find "$RUNNER_TEMP/cin-clean-home" -mindepth 1 -print -quit)"
+      - name: Verify offline startup without host systemd commands
+        run: |
+          set -euo pipefail
+          BUNDLE="$RUNNER_TEMP/CIN bundle test/CIN"
+          OFFLINE_HOME="$RUNNER_TEMP/cin-offline-home"
+          mkdir -p "$OFFLINE_HOME"
+          xvfb-run -a bash -c '
+            exec env -i \
+              HOME="$2" USER="$(id -un)" LOGNAME="$(id -un)" \
+              PATH="$1/runtime/bin" DISPLAY="$DISPLAY" \
+              GDK_BACKEND=x11 PYTHONNOUSERSITE=1 \
+              "$1/CIN_MAIN_LOBBY" --offline-smoke-test
+          ' cin-offline-launch "$BUNDLE" "$OFFLINE_HOME"
+          test -z "$(find "$OFFLINE_HOME" -mindepth 1 -print -quit)"
+          grep -q "PASS: Lobby starts and navigates offline without requiring systemd network control." "$BUNDLE/logs/main-lobby.log"
+      - name: Retain prototype archive for inspection
+        uses: actions/upload-artifact@v4
+        with:
+          name: cin-main-lobby-bundle-prototype-${{ matrix.arch }}
+          path: ${{ runner.temp }}/cin-bundle-dist/CIN_Main_Lobby_linux_${{ matrix.arch }}.tar.gz
+          if-no-files-found: error
+          retention-days: 3
+
+      - name: Verify bundle-local state and runtime relocation marker
+        run: |
+          set -euo pipefail
+          BUNDLE="$RUNNER_TEMP/CIN bundle test/CIN"
+          test -f "$BUNDLE/release/.runtime-relocated"
+          test -d "$BUNDLE/configuration"
+          test -d "$BUNDLE/data"
+          test -d "$BUNDLE/cache"
+          test -d "$BUNDLE/logs"
+          test -d "$BUNDLE/libraries"
+          test -d "$BUNDLE/dependencies"
+          test -d "$BUNDLE/engines"
+          test -d "$BUNDLE/packages"
+          test -d "$BUNDLE/certificates"
+          test -d "$BUNDLE/data/home"
+          test -d "$BUNDLE/data/state"
+          test -d "$BUNDLE/cache/tmp"
+          test -d "$BUNDLE/licenses/runtime"

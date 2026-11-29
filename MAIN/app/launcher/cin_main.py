@@ -313,9 +313,10 @@ class CinMainWindow(Gtk.ApplicationWindow):
 
 
 class CinApplication(Gtk.Application):
-    def __init__(self, smoke_test=False):
+    def __init__(self, smoke_test=False, offline_smoke_test=False):
         super().__init__(application_id="bylaev.cin.main", flags=Gio.ApplicationFlags.DEFAULT_FLAGS)
         self.smoke_test = smoke_test
+        self.offline_smoke_test = offline_smoke_test
         self.window = None
         self.exit_status = 0
 
@@ -323,7 +324,7 @@ class CinApplication(Gtk.Application):
         if self.window is None:
             self.window = CinMainWindow(self)
         self.window.present()
-        if self.smoke_test:
+        if self.smoke_test or self.offline_smoke_test:
             GLib.idle_add(self.run_navigation_smoke_test)
 
     def run_navigation_smoke_test(self):
@@ -336,6 +337,14 @@ class CinApplication(Gtk.Application):
             assert self.window.current_screen == "settings"
             self.window.show_lobby()
             assert self.window.current_screen == "lobby"
+            if self.offline_smoke_test:
+                try:
+                    state = self.window.network.status()
+                except NetworkAccessError:
+                    state = "unavailable"
+                assert state in ("enabled", "disabled", "unavailable")
+                print("PASS: Lobby starts and navigates offline without requiring systemd network control.")
+                return GLib.SOURCE_REMOVE
             # Exercise the actual CIN scope policy from inside the installed app.
             self.window.network.set_enabled(False)
             assert self.window.network.status() == "disabled"
@@ -353,8 +362,9 @@ class CinApplication(Gtk.Application):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--smoke-test", action="store_true")
+    parser.add_argument("--offline-smoke-test", action="store_true")
     args, remaining = parser.parse_known_args()
-    app = CinApplication(smoke_test=args.smoke_test)
+    app = CinApplication(smoke_test=args.smoke_test, offline_smoke_test=args.offline_smoke_test)
     app.run([sys.argv[0], *remaining])
     return app.exit_status
 

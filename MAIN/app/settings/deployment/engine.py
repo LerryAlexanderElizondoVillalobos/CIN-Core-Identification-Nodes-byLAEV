@@ -1,13 +1,13 @@
 """Component-aware, user-authorized CIN deployment primitives.
 
-The official channel supplies a JSON manifest and detached Ed25519 signature.
-The public key is provisioned locally at ~/.config/cin-main-lobby/deploy.pub;
-it is never accepted from the downloaded manifest.
+All mutable paths can be redirected into the self-contained CIN bundle by the
+launcher. Source/development use retains the legacy per-user defaults.
 """
 from __future__ import annotations
 
 import hashlib
 import json
+import os
 import shutil
 import subprocess
 import tempfile
@@ -21,11 +21,35 @@ from ..network_access import NetworkAccessController, NetworkAccessError
 APP_ID = "cin-main-lobby"
 MANIFEST_VERSION = 1
 DEFAULT_CHANNEL = "https://raw.githubusercontent.com/LerryAlexanderElizondoVillalobos/CIN-Core-Identification-Nodes-byLAEV/main/MAIN/deploy/official-manifest.json"
-APP_DIR = Path.home() / ".local/opt/cin-main-lobby"
-CONFIG_DIR = Path.home() / ".config/cin-main-lobby"
-DATA_DIR = Path.home() / ".local/share/cin-main-lobby"
-KEY_PATH = CONFIG_DIR / "deploy.pub"
+BUNDLE_ROOT = Path(os.environ["CIN_BUNDLE_ROOT"]).expanduser().resolve() if os.environ.get("CIN_BUNDLE_ROOT") else None
+if BUNDLE_ROOT:
+    # Packaged execution is deliberately bundle-native: no XDG/home/temp fallback.
+    APP_DIR = BUNDLE_ROOT / "application"
+    CONFIG_DIR = BUNDLE_ROOT / "configuration"
+    DATA_DIR = BUNDLE_ROOT / "data"
+    TEMP_DIR = BUNDLE_ROOT / "cache" / "tmp"
+    STORAGE_DIR = BUNDLE_ROOT / "storage"
+    CERTIFICATES_DIR = BUNDLE_ROOT / "certificates"
+    OPENSSL_BIN = BUNDLE_ROOT / "runtime" / "bin" / "openssl"
+else:
+    # Explicit developer/source defaults; release launchers always set CIN_BUNDLE_ROOT.
+    APP_DIR = Path(os.environ.get("CIN_APP_DIR", Path.home() / ".local/opt/cin-main-lobby")).expanduser()
+    CONFIG_DIR = Path(os.environ.get("CIN_CONFIG_DIR", Path.home() / ".config/cin-main-lobby")).expanduser()
+    DATA_DIR = Path(os.environ.get("CIN_DATA_DIR", Path.home() / ".local/share/cin-main-lobby")).expanduser()
+    TEMP_DIR = Path(os.environ.get("CIN_TEMP_DIR", tempfile.gettempdir())).expanduser()
+    STORAGE_DIR = Path.home() / ".local/share/cin-main-lobby/storage"
+    CERTIFICATES_DIR = CONFIG_DIR
+    OPENSSL_BIN = Path(shutil.which("openssl") or "openssl")
+KEY_PATH = CERTIFICATES_DIR / "deploy.pub"
 RECORD_PATH = DATA_DIR / "deployment-record.json"
+
+
+def _openssl_executable() -> str:
+    if BUNDLE_ROOT:
+        if not OPENSSL_BIN.is_file():
+            raise DeploymentError(f"Bundled OpenSSL executable is missing: {OPENSSL_BIN}")
+        return str(OPENSSL_BIN)
+    return str(OPENSSL_BIN)
 
 
 class DeploymentError(RuntimeError):
@@ -77,18 +101,20 @@ def local_manifest(root: Path = APP_DIR) -> dict:
     return body
 
 
-def verify_official_manifest(manifest: dict, signature: bytes, public_key: Path = KEY_PATH) -> None:
+def verify_official_manifest(manifest: dict, signature: bytes, public_key: Path | None = None) -> None:
     if manifest.get("schema") != MANIFEST_VERSION or manifest.get("application") != APP_ID:
         raise DeploymentError("Official manifest schema or application mismatch.")
+    public_key = public_key or KEY_PATH
     if not public_key.is_file():
         raise DeploymentError(f"Publisher key is not configured: {public_key}")
-    with tempfile.TemporaryDirectory(prefix="cin-verify-") as tmp:
+    TEMP_DIR.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix="cin-verify-", dir=str(TEMP_DIR)) as tmp:
         data = Path(tmp) / "manifest.json"
         sig = Path(tmp) / "manifest.sig"
         data.write_bytes(_canonical(manifest))
         sig.write_bytes(signature)
         result = subprocess.run(
-            ["openssl", "pkeyutl", "-verify", "-pubin", "-inkey", str(public_key),
+            [_openssl_executable(), "pkeyutl", "-verify", "-pubin", "-inkey", str(public_key),
              "-rawin", "-in", str(data), "-sigfile", str(sig)],
             capture_output=True, text=True,
         )
@@ -141,8 +167,8 @@ def stage_and_apply(proposal: dict, remote: dict, confirmed: bool, root: Path = 
     except NetworkAccessError as exc:
         raise DeploymentError(str(exc)) from exc
     DATA_DIR.mkdir(parents=True, exist_ok=True)
-    root.parent.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory(prefix="cin-deploy-", dir=str(root.parent)) as tmp:
+    TEMP_DIR.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix="cin-deploy-", dir=str(TEMP_DIR)) as tmp:
         stage = Path(tmp) / "stage"
         backup = Path(tmp) / "backup"
         stage.mkdir()
@@ -179,6 +205,7 @@ def stage_and_apply(proposal: dict, remote: dict, confirmed: bool, root: Path = 
             else:
                 shutil.rmtree(root, ignore_errors=True)
             raise
+    DATA_DIR.mkdir(parents=True, exist_ok=True)
     record = {"timestamp": datetime.now(timezone.utc).isoformat(), "result": "success",
               "base_build_hash": proposal["base_build_hash"], "target_build_hash": proposal["target_build_hash"]}
     RECORD_PATH.write_text(json.dumps(record, indent=2), encoding="utf-8")

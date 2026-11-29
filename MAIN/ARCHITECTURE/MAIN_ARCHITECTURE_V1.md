@@ -1,3 +1,5 @@
+> **SUPERSEDED FOR DISTRIBUTION:** This V1 proposal defined the previous per-user Debian installer and distributed XDG paths. The active Main Lobby distribution architecture is [V2 — Self-Contained Linux Directory](MAIN_ARCHITECTURE_V2.md). V1 is retained as historical migration context; do not use its installation paths or installation sequence as the current target.
+
 # CIN Main — Architecture V1
 
 **Project:** CIN — Core Identification Nodes byLAEV  

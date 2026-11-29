@@ -1,0 +1,49 @@
+name: cin-main-lobby-runtime
+channels:
+  - conda-forge
+channel_priority: strict
+dependencies:
+  # CIN application runtime
+  - python=3.12
+  - bash
+
+  # GTK 4 / Python GObject application stack
+  - gtk4
+  - pygobject
+  - glib
+  - gobject-introspection
+  - cairo
+  - pango
+  - harfbuzz
+  - gdk-pixbuf
+  - graphene
+  - epoxy
+  - libglvnd
+  - wayland
+  - libxkbcommon
+  - xorg-libx11
+  - xorg-libxext
+  - xorg-libxrender
+  - xorg-libxrandr
+  - xorg-libxi
+  - xorg-libxcursor
+  - xorg-libxfixes
+  - xorg-libxcomposite
+  - xorg-libxdamage
+  - xorg-libxinerama
+  - dbus
+  - libffi
+  - fontconfig
+  - freetype
+  - font-ttf-dejavu
+  - fonts-conda-forge
+  - adwaita-icon-theme
+
+  # Cryptographic and TLS runtime used by Deploy and Python HTTPS
+  - openssl
+  - ca-certificates
+  - certifi
+
+  # Native C/C++ runtime libraries required by conda-forge packages
+  - libgcc-ng
+  - libstdcxx-ng
