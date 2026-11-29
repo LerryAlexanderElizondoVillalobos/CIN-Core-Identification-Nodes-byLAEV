@@ -135,7 +135,7 @@ Evidence: [GitHub Actions run #5](https://github.com/LerryAlexanderElizondoVilla
 - [x] Add CI checks for required direct packages, exclusion of build-only conda-pack, and unresolved ELF dependencies.
 - [x] Add an offline startup smoke-test mode that does not require systemd commands.
 - [x] Make the launcher fall back to direct Lobby startup when a systemd user scope cannot be created; network enforcement must report unavailable in that case.
-- [x] Redirect Main Lobby stdout/stderr to `logs/main-lobby.log` inside the bundle and verify the smoke-test results from that file.
+- [x] Redirect runtime relocation diagnostics and Main Lobby stdout/stderr to `logs/main-lobby.log` inside the bundle and verify the smoke-test results from that file.
 - [ ] Classify every external ELF dependency reported by CI and prove it belongs only to the documented host ABI/display/driver boundary.
 - [ ] Add third-party license and notice files.
 - [ ] Make launcher paths independent of the current working directory.
