@@ -128,16 +128,23 @@ jobs:
       - name: Launch extracted bundle in a sanitized host environment
         run: |
           set -euo pipefail
-          mkdir -p "$RUNNER_TEMP/cin-clean-home"
-          xvfb-run -a env -i \
-            HOME="$RUNNER_TEMP/cin-clean-home" \
-            USER="$(id -un)" LOGNAME="$(id -un)" \
-            PATH="/usr/bin:/bin" \
-            DISPLAY="$DISPLAY" XAUTHORITY="${XAUTHORITY:-}" \
-            XDG_RUNTIME_DIR="$XDG_RUNTIME_DIR" \
-            DBUS_SESSION_BUS_ADDRESS="$DBUS_SESSION_BUS_ADDRESS" \
-            GDK_BACKEND=x11 PYTHONNOUSERSITE=1 \
-            "$RUNNER_TEMP/CIN bundle test/CIN/CIN_MAIN_LOBBY" --smoke-test
+          BUNDLE="$RUNNER_TEMP/CIN bundle test/CIN"
+          export CIN_CLEAN_HOME="$RUNNER_TEMP/cin-clean-home"
+          export CIN_XDG_RUNTIME_DIR="$XDG_RUNTIME_DIR"
+          export CIN_DBUS_SESSION_BUS_ADDRESS="$DBUS_SESSION_BUS_ADDRESS"
+          mkdir -p "$CIN_CLEAN_HOME"
+          xvfb-run -a bash -c '
+            exec env -i \
+              HOME="$CIN_CLEAN_HOME" \
+              USER="$(id -un)" LOGNAME="$(id -un)" \
+              PATH="/usr/bin:/bin" \
+              DISPLAY="$DISPLAY" \
+              XDG_RUNTIME_DIR="$CIN_XDG_RUNTIME_DIR" \
+              DBUS_SESSION_BUS_ADDRESS="$CIN_DBUS_SESSION_BUS_ADDRESS" \
+              GDK_BACKEND=x11 PYTHONNOUSERSITE=1 \
+              "$1" --smoke-test
+          ' cin-clean-launch "$BUNDLE/CIN_MAIN_LOBBY"
+          test -z "$(find "$CIN_CLEAN_HOME" -mindepth 1 -print -quit)"
           test -d "$RUNNER_TEMP/cin-clean-home"
           test -z "$(find "$RUNNER_TEMP/cin-clean-home" -mindepth 1 -print -quit)"
       - name: Retain prototype archive for inspection
