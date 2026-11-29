@@ -35,12 +35,14 @@ The earlier Debian per-user installer is a migration source only. It is not the 
 
 ## Milestone 2 — Runtime packaging prototype
 
-- Compare packaging approaches for the current GTK 4 / PyGObject application.
-- Bundle a real Python runtime and the maximum feasible GTK/native dependency closure.
-- Evaluate the existing systemd-based network switch as a host-service integration; it must not prevent the Lobby from launching when unavailable.
-- Launch from the extracted directory with no repository checkout and no user-installed Python packages.
-- Relocate the directory and repeat the launch.
-- Trace writes and verify all CIN-owned state remains below the bundle root.
+- [x] First Conda-pack prototype bundles Python 3.12, GTK 4, PyGObject and OpenSSL; actual Lobby smoke test passes in CI on x86_64 and AArch64. [Evidence](https://github.com/LerryAlexanderElizondoVillalobos/CIN-Core-Identification-Nodes-byLAEV/actions/runs/46234361832).
+- [x] Build archive with exactly one top-level CIN directory and extract into a path containing spaces.
+- [x] Launch extracted bundle's Lobby smoke test and verify bundle-local configuration/data/cache/log directories.
+- [ ] Compare Conda-pack with at least one alternative packaging approach.
+- [ ] Verify runtime dependency closure and prove no user-installed Python packages or host GTK/OpenSSL are used.
+- [ ] Run sanitized-environment and filesystem-write tracing tests.
+- [ ] Test fresh extraction at multiple destinations. The current Conda-pack runtime is not assumed movable after its one-time prefix adjustment.
+- [ ] Evaluate systemd user-scope network access as an optional host-service integration; its absence must not prevent Lobby launch.
 
 **Exit condition:** a working prototype and evidence-based packaging decision on a declared Linux baseline.
 
