@@ -56,13 +56,15 @@ These are not ordinary CIN application packages and cannot safely be replaced by
 | systemd user manager | Enforces current per-application cgroup network policy | Optional for launching; required for current network ON/OFF enforcement |
 | Host `systemctl` and `systemd-run` commands | Control the host's own systemd user manager and scope | Optional integration; not copied into the bundle |
 
-The launcher must still start the Lobby if systemd user services are unavailable. In that case, the network-control UI must clearly report that the current host cannot enforce CIN-only network isolation. Do not silently claim the OFF policy is active.
+The launcher must still start the Lobby if systemd user services are unavailable. Main Lobby output is redirected to `logs/main-lobby.log` so the application's runtime log remains inside the extracted directory. In that case, the network-control UI must clearly report that the current host cannot enforce CIN-only network isolation. Do not silently claim the OFF policy is active.
 
 ## 4. Host display and graphics boundary
 
 GTK 4 may use Wayland or X11 depending on the active session. CIN bundles the GTK runtime and the distributable GUI dependencies resolved by conda-forge, but it does not bundle the user's compositor, X server, kernel graphics modules, GPU firmware or device-specific driver stack.
 
 The qualification workflow must record which mapped shared libraries are loaded from `CIN/runtime` and which are supplied by the host. Any host library outside the documented OS/display/driver boundary is an unresolved dependency, not an accepted exception.
+
+**Compatibility status:** CI currently targets Ubuntu 24.04 runners on x86_64 and AArch64. This is test infrastructure, not yet a declared minimum Linux distribution or glibc baseline. The minimum host ABI must be derived from the solved runtime's ELF requirements and then tested on the oldest supported Linux image before a compatibility promise is published.
 
 ## 5. Network and certificate behavior
 
