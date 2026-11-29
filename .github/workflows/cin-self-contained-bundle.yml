@@ -121,7 +121,7 @@ jobs:
           font_env = os.environ.copy()
           font_env.update({
               "FONTCONFIG_PATH": str(root / "runtime/etc/fonts"),
-              "FONTCONFIG_FILE": str(root / "runtime/etc/fonts/fonts.conf"),
+              "FONTCONFIG_FILE": str(root / "configuration/fonts.conf"),
               "XDG_DATA_DIRS": str(root / "runtime/share"),
               "HOME": str(root / "data/home"),
               "XDG_CACHE_HOME": str(root / "cache/xdg"),
