@@ -55,6 +55,8 @@ jobs:
         shell: bash -el {0}
         run: python -m unittest discover -s MAIN/tests -v
 
+      - name: Validate bundle builder syntax
+        run: bash -n MAIN/packaging/bundle/build-bundle.sh
       - name: Build one-directory bundle archive
         shell: bash -el {0}
         run: |
@@ -71,6 +73,25 @@ jobs:
           test -x "$RUNNER_TEMP/CIN bundle test/CIN/CIN_MAIN_LOBBY"
           test -x "$RUNNER_TEMP/CIN bundle test/CIN/CIN_MAIN_LOBBY.desktop"
           desktop-file-validate "$RUNNER_TEMP/CIN bundle test/CIN/CIN_MAIN_LOBBY.desktop"
+          python3 - "$RUNNER_TEMP/CIN bundle test/CIN" <<'PY'
+          import hashlib, json, sys
+          from pathlib import Path
+
+          root = Path(sys.argv[1])
+          manifest = json.loads((root / "release/component-manifest.json").read_text())
+          assert manifest["root"] == "CIN" and manifest["integrity"] == "sha256"
+          assert manifest["signed"] is False
+          for item in manifest["components"]:
+              path = root / item["path"]
+              assert path.is_file(), item["path"]
+              assert path.stat().st_size == item["size"], item["path"]
+              assert hashlib.sha256(path.read_bytes()).hexdigest() == item["sha256"], item["path"]
+          required = ("application", "runtime", "libraries", "dependencies", "engines",
+                      "packages", "certificates", "configuration", "data", "storage",
+                      "resources", "licenses", "logs", "cache", "release")
+          assert all((root / name).is_dir() for name in required)
+          print(f"PASS: {len(manifest['components'])} bundled files and all directory contracts verified")
+          PY
       - name: Verify GTK, introspection and OpenSSL libraries load from the bundle
         run: |
           set -euo pipefail
@@ -134,3 +155,8 @@ jobs:
           test -d "$BUNDLE/data"
           test -d "$BUNDLE/cache"
           test -d "$BUNDLE/logs"
+          test -d "$BUNDLE/libraries"
+          test -d "$BUNDLE/dependencies"
+          test -d "$BUNDLE/engines"
+          test -d "$BUNDLE/packages"
+          test -d "$BUNDLE/certificates"
