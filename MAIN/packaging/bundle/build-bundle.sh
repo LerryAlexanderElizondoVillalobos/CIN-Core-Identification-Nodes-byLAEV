@@ -140,7 +140,7 @@ export TMPDIR="$CIN_TEMP_DIR"
 export PYTHONNOUSERSITE=1
 mkdir -p "$HOME" "$CIN_TEMP_DIR" "$XDG_CONFIG_HOME" "$XDG_DATA_HOME" "$XDG_CACHE_HOME" "$XDG_STATE_HOME"
 if [[ ! -f "$ROOT/release/.runtime-relocated" ]]; then
-  "$RUNTIME/bin/python" "$RUNTIME/bin/conda-unpack"
+  "$RUNTIME/bin/python" "$RUNTIME/bin/conda-unpack" >> "$LOG_FILE" 2>&1
   : > "$ROOT/release/.runtime-relocated"
 fi
 # shellcheck disable=SC1091
