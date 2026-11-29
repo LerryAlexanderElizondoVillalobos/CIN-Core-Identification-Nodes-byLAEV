@@ -1,0 +1,97 @@
+#!/usr/bin/env bash
+set -euo pipefail
+ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../.." && pwd -P)"
+OUTPUT_DIR="${1:-$ROOT/dist}"
+RUNTIME_PREFIX="${CONDA_PREFIX:-}"
+if [[ -z "$RUNTIME_PREFIX" || ! -x "$RUNTIME_PREFIX/bin/python" ]]; then
+  echo "Activate the cin-bundle Conda environment before building." >&2
+  exit 2
+fi
+command -v conda-pack >/dev/null || { echo "conda-pack is required in the build environment." >&2; exit 2; }
+command -v tar >/dev/null || { echo "tar is required." >&2; exit 2; }
+rm -rf "$OUTPUT_DIR"
+mkdir -p "$OUTPUT_DIR"
+STAGE="$OUTPUT_DIR/CIN"
+TMP="$(mktemp -d)"
+cleanup() { rm -rf "$TMP"; }
+trap cleanup EXIT
+mkdir -p "$STAGE"/{application,runtime,engines,resources,configuration,data,storage,cache,logs,licenses,release}
+cp "$ROOT/MAIN/app/launcher/cin_main.py" "$STAGE/application/cin_main.py"
+cp -a "$ROOT/MAIN/app/settings" "$STAGE/application/settings"
+conda-pack -p "$RUNTIME_PREFIX" -o "$TMP/runtime.tar.gz" --format tar.gz
+tar -xzf "$TMP/runtime.tar.gz" -C "$STAGE/runtime"
+test -x "$STAGE/runtime/bin/python"
+test -f "$STAGE/runtime/bin/conda-unpack"
+cat > "$STAGE/CIN_MAIN_LOBBY" <<'LAUNCHER'
+#!/usr/bin/env bash
+set -euo pipefail
+ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
+RUNTIME="$ROOT/runtime"
+if [[ ! -x "$RUNTIME/bin/python" || ! -f "$ROOT/application/cin_main.py" ]]; then
+  echo "CIN Main Lobby bundle is incomplete. Re-extract the original archive." >&2
+  exit 1
+fi
+mkdir -p "$ROOT"/{configuration,data,storage,cache,logs,release}
+export CIN_BUNDLE_ROOT="$ROOT"
+export CIN_APP_DIR="$ROOT/application"
+export CIN_CONFIG_DIR="$ROOT/configuration"
+export CIN_DATA_DIR="$ROOT/data"
+export CIN_TEMP_DIR="$ROOT/cache/tmp"
+export XDG_CONFIG_HOME="$ROOT/configuration/xdg"
+export XDG_DATA_HOME="$ROOT/data/xdg"
+export XDG_CACHE_HOME="$ROOT/cache/xdg"
+export PYTHONNOUSERSITE=1
+mkdir -p "$CIN_TEMP_DIR" "$XDG_CONFIG_HOME" "$XDG_DATA_HOME" "$XDG_CACHE_HOME"
+if [[ ! -f "$ROOT/release/.runtime-relocated" ]]; then
+  "$RUNTIME/bin/python" "$RUNTIME/bin/conda-unpack"
+  : > "$ROOT/release/.runtime-relocated"
+fi
+# shellcheck disable=SC1091
+source "$RUNTIME/bin/activate"
+export PATH="$RUNTIME/bin:$PATH"
+if command -v systemd-run >/dev/null 2>&1 && command -v systemctl >/dev/null 2>&1 \
+   && systemctl --user show-environment >/dev/null 2>&1; then
+  exec systemd-run --user --scope --unit=cin-main-lobby -- \
+    "$RUNTIME/bin/python" "$ROOT/application/cin_main.py" "$@"
+fi
+exec "$RUNTIME/bin/python" "$ROOT/application/cin_main.py" "$@"
+LAUNCHER
+chmod 0755 "$STAGE/CIN_MAIN_LOBBY"
+cat > "$STAGE/CIN_MAIN_LOBBY.desktop" <<'DESKTOP'
+[Desktop Entry]
+Type=Application
+Name=CIN Main Lobby
+Comment=Core Identification Nodes byLAEV
+Exec=/bin/sh -c 'exec "$(dirname -- "$1")/CIN_MAIN_LOBBY"' cin-main %k
+Icon=applications-system
+Terminal=false
+Categories=Utility;
+StartupNotify=true
+DESKTOP
+chmod 0755 "$STAGE/CIN_MAIN_LOBBY.desktop"
+cat > "$STAGE/licenses/THIRD_PARTY_NOTICES.md" <<'NOTICES'
+# Third-party notices
+
+This is a prototype bundle. Before a public release, generate and review the
+complete package/license inventory from the bundled runtime's conda metadata
+and include required license texts and notices for every redistributed
+component. Do not publish this prototype as a production release.
+NOTICES
+ARCH="$(uname -m)"
+python3 - "$STAGE/release/build-info.json" "$ARCH" <<'PY'
+import json, platform, sys
+from pathlib import Path
+Path(sys.argv[1]).write_text(json.dumps({
+    "application": "cin-main-lobby",
+    "bundle_format": "directory-archive-prototype",
+    "architecture": sys.argv[2],
+    "build_platform": platform.platform(),
+    "runtime": "conda-forge Python 3.12 / GTK4 / PyGObject / OpenSSL",
+    "qualification": "prototype-not-for-production"
+}, indent=2) + "\n", encoding="utf-8")
+PY
+ARCHIVE="$OUTPUT_DIR/CIN_Main_Lobby_linux_$ARCH.tar.gz"
+tar -czf "$ARCHIVE" -C "$OUTPUT_DIR" CIN
+tar -tzf "$ARCHIVE" | awk 'index($0, "CIN/") != 1 { exit 1 }'
+test -s "$ARCHIVE"
+printf 'CIN bundle prototype: %s\n' "$ARCHIVE"
