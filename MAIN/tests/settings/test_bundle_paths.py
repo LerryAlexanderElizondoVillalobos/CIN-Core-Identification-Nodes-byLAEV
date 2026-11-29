@@ -69,6 +69,7 @@ class BundlePathContractTests(unittest.TestCase):
             'export XDG_STATE_HOME="$ROOT/data/state"',
             'export XDG_DATA_DIRS="$RUNTIME/share:$ROOT/resources/share:',
             'export FONTCONFIG_PATH="$RUNTIME/etc/fonts"',
+            'systemd scope unavailable; starting Lobby without per-application network enforcement.',
             'export TMPDIR="$CIN_TEMP_DIR"',
             'export PYTHONNOUSERSITE=1',
         )
@@ -91,6 +92,11 @@ class BundlePathContractTests(unittest.TestCase):
             self.assertIn(f"  - {package}", runtime)
         self.assertIn("conda-pack", builder)
         self.assertNotIn("conda-pack", runtime)
+
+    def test_offline_smoke_test_is_available_without_network_controller(self):
+        app = (Path(__file__).resolve().parents[3] / "MAIN/app/launcher/cin_main.py").read_text(encoding="utf-8")
+        self.assertIn("--offline-smoke-test", app)
+        self.assertIn("Lobby starts and navigates offline without requiring systemd network control.", app)
 
     def test_bundle_mode_ignores_external_home_and_xdg_locations(self):
         with tempfile.TemporaryDirectory() as tmp:
