@@ -33,6 +33,7 @@ CIN/
 ├── CIN_MAIN_LOBBY.desktop      # local desktop/file-manager icon entry
 ├── application/                # Main Lobby and CIN application code
 ├── runtime/                    # bundled language/runtime components
+├── libraries/                  # additional bundled native shared libraries
 ├── dependencies/               # distributable shared libraries and packages
 ├── engines/                    # engines shipped with this release
 ├── resources/                  # UI assets, icons, schemas and translations
