@@ -169,6 +169,8 @@ jobs:
                       continue
                   if target.startswith("/") and not target.startswith(str(runtime)):
                       seen.add(target)
+          if not inspected:
+              raise SystemExit("No ELF runtime objects were inspected; dependency scan is invalid")
           if unresolved:
               raise SystemExit("Unresolved ELF dependencies:\\n" + "\\n".join(f"{a}: {b}" for a,b in unresolved))
           host = sorted(seen)
