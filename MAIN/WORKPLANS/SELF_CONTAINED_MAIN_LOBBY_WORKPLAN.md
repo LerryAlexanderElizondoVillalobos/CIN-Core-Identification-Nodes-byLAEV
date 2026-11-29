@@ -2,7 +2,7 @@
 
 **Project:** CIN — Core Identification Nodes byLAEV  
 **Workstream:** Linux Main Lobby distribution redesign  
-**Status:** Phase 0 inventory completed; Phase 1 architecture documented; first bundled-runtime prototype builds and launches successfully in CI on x86_64 and AArch64; full dependency closure, clean-host isolation, filesystem tracing and manual desktop double-click qualification remain pending  
+**Status:** Phase 0 inventory and Phase 1 architecture completed; first runtime prototype passed CI on x86_64 and AArch64; bundle directory skeleton, bundle-native Deploy paths and package inventory generation have now been implemented; the latest launcher-isolation changes still require a fresh CI run; full native dependency closure, filesystem tracing, license-text audit and manual desktop double-click qualification remain pending  
 **Target branch:** `feat/self-contained-main-lobby`  
 **Architecture:** `MAIN/ARCHITECTURE/MAIN_ARCHITECTURE_V2.md`
 
@@ -204,26 +204,27 @@ This section converts the remaining work into an executable sequence. Work proce
 - [x] Keep the root directory name exactly `CIN/`.
 - [x] Keep the primary launch entry exactly `CIN_MAIN_LOBBY`.
 - [x] Keep application/runtime/dependencies/engines/packages/certificates/configuration/data/storage/resources/licenses/logs inside the root.
-- [ ] Add `packages/` and `certificates/` to the generated bundle and define their ownership.
-- [ ] Ensure every generated directory has a documented purpose; empty directories may contain a concise README marker.
+- [x] Add `packages/` and `certificates/` to the generated bundle and define their ownership.
+- [x] Give each generated directory a documented purpose; reserved directories contain concise README markers.
 - [ ] Define the release manifest fields: CIN version, bundle schema, target architecture, build timestamp, runtime package inventory and license inventory.
 
 ### Step 2 — Make application paths bundle-native
 
-- [ ] Derive the canonical root from `CIN_BUNDLE_ROOT` supplied by the launcher; do not use the process working directory.
-- [ ] Make application, configuration, data, storage, cache, temporary staging, logs and certificate paths resolve below that root.
-- [ ] Keep source/developer execution behavior explicit and separate from packaged execution.
-- [ ] Route temporary verification/deployment files to bundle-local cache/staging.
-- [ ] Use the bundled OpenSSL executable for signature verification; report a missing bundled executable clearly.
-- [ ] Preserve the existing Main Lobby and Settings behavior while changing only path/runtime integration.
+- [x] Derive the canonical root from `CIN_BUNDLE_ROOT` supplied by the launcher; do not use the process working directory.
+- [x] Make application, configuration, data, storage, cache, temporary staging, logs and certificate paths resolve below that root.
+- [x] Keep source/developer execution behavior explicit and separate from packaged execution.
+- [x] Route temporary verification/deployment files to bundle-local cache/staging.
+- [x] Use the bundled OpenSSL executable for signature verification; report a missing bundled executable clearly.
+- [x] Preserve the existing Main Lobby and Settings behavior while changing only path/runtime integration.
 
 ### Step 3 — Build a reproducible directory payload
 
 - [ ] Build the runtime from a locked or explicitly recorded Conda-forge package solution.
 - [ ] Include the complete Python/GTK4/PyGObject/OpenSSL runtime and all package metadata needed for license inventory.
-- [ ] Generate the folder tree, launchers, icon/resources, package directories and release manifest.
-- [ ] Ensure the archive contains one top-level `CIN/` directory and no repository checkout paths.
-- [ ] Keep build tools and CI-only display tools out of the user payload unless the application requires them at runtime.
+- [x] Generate the folder tree, launchers, icon/resources, package directories and release metadata.
+- [x] Generate a Conda package inventory in the bundle release metadata.
+- [ ] Ensure the archive contains one top-level `CIN/` directory and no repository checkout paths (prototype CI has already checked the single root; rerun against the latest builder).
+- [x] Keep build tools and CI-only display tools out of the user payload unless the application requires them at runtime.
 
 ### Step 4 — Prove isolation, not just startup
 
@@ -264,4 +265,4 @@ A release candidate is approved only when all of the following are evidenced:
 
 ### Immediate implementation queue
 
-The next code changes are deliberately scoped to the foundation: (1) complete the directory generator and release metadata, (2) make Deploy paths and OpenSSL resolution bundle-native, (3) add path and launcher contract tests, and (4) extend CI to exercise sanitized launch and filesystem-boundary checks. The final packaging technology remains provisional until dependency-closure evidence is available.
+The first implementation pass now provides the requested directory skeleton, bundle-local HOME/XDG locations, bundle-native Deploy paths, bundled OpenSSL resolution and a Conda package inventory. Next: run CI against the latest commits; inspect the resolved native dependency graph and loaded libraries; collect license texts; trace filesystem writes; add data-preserving update/rollback tests; and complete real file-manager double-click qualification. The final packaging technology remains provisional until dependency-closure evidence is available.
