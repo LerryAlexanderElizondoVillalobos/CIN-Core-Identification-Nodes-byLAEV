@@ -15,7 +15,41 @@ STAGE="$OUTPUT_DIR/CIN"
 TMP="$(mktemp -d)"
 cleanup() { rm -rf "$TMP"; }
 trap cleanup EXIT
-mkdir -p "$STAGE"/{application,runtime,engines,resources,configuration,data,storage,cache,logs,licenses,release}
+mkdir -p "$STAGE"/{application,runtime,dependencies,engines,packages,certificates,resources,configuration,data,storage,cache,logs,licenses,release}
+cat > "$STAGE/dependencies/README.md" <<'README'
+# Bundled dependencies
+
+The Python, GTK 4, PyGObject, GLib and OpenSSL runtime is currently shipped
+under ../runtime as one relocatable Conda environment. Additional native
+libraries required by CIN must be added here only when the dependency audit
+shows they are not already correctly resolved from that runtime.
+README
+cat > "$STAGE/engines/README.md" <<'README'
+# CIN engines
+
+Specialized CIN engines are installed and managed here by the future Package
+Engine. This prototype does not claim those engines are implemented.
+README
+cat > "$STAGE/packages/README.md" <<'README'
+# CIN packages
+
+This directory is reserved for verified CIN application packages. Runtime
+environment packages are recorded in release/package-inventory.json.
+README
+cat > "$STAGE/certificates/README.md" <<'README'
+# CIN certificates and public trust material
+
+Public verification certificates and trust records belong here. Private
+signing keys are not bundled in CIN. The deployment publisher public key is
+expected at deploy.pub when provisioned for a release.
+README
+cat > "$STAGE/resources/cin-main-lobby.svg" <<'SVG'
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <rect x="6" y="6" width="116" height="116" rx="24" fill="#172b4d"/>
+  <path d="M64 20 103 42v44L64 108 25 86V42z" fill="none" stroke="#66d9c2" stroke-width="7"/>
+  <path d="M45 48h38M45 64h38M45 80h25" stroke="#fff" stroke-width="7" stroke-linecap="round"/>
+</svg>
+SVG
 cp "$ROOT/MAIN/app/launcher/cin_main.py" "$STAGE/application/cin_main.py"
 cp -a "$ROOT/MAIN/app/settings" "$STAGE/application/settings"
 conda-pack -p "$RUNTIME_PREFIX" -o "$TMP/runtime.tar.gz" --format tar.gz
