@@ -22,7 +22,9 @@ class BundlePathContractTests(unittest.TestCase):
                 "from MAIN.app.settings.deployment import engine; "
                 "print(engine.APP_DIR); print(engine.CONFIG_DIR); "
                 "print(engine.DATA_DIR); print(engine.TEMP_DIR); "
-                "print(engine.KEY_PATH); print(engine.RECORD_PATH)"
+                "print(engine.KEY_PATH); print(engine.RECORD_PATH); "
+                "print(engine.STORAGE_DIR); print(engine.CERTIFICATES_DIR); "
+                "print(engine.OPENSSL_BIN)"
             )
             result = subprocess.run(
                 [sys.executable, "-c", script],
@@ -30,9 +32,40 @@ class BundlePathContractTests(unittest.TestCase):
                 env=env, capture_output=True, text=True, check=True,
             )
             paths = [Path(line) for line in result.stdout.splitlines()]
-            self.assertEqual(len(paths), 6)
+            self.assertEqual(len(paths), 9)
             for path in paths:
                 self.assertTrue(path.is_relative_to(root), f"{path} escaped {root}")
+
+    def test_bundle_mode_ignores_external_home_and_xdg_locations(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "chosen CIN directory"
+            home = Path(tmp) / "host-home"
+            env = os.environ.copy()
+            env.update({
+                "HOME": str(home),
+                "XDG_CONFIG_HOME": str(home / ".config"),
+                "XDG_DATA_HOME": str(home / ".local/share"),
+                "XDG_CACHE_HOME": str(home / ".cache"),
+                "CIN_BUNDLE_ROOT": str(root),
+                "PYTHONNOUSERSITE": "1",
+            })
+            script = (
+                "from MAIN.app.settings.deployment import engine; "
+                "assert engine.APP_DIR == engine.BUNDLE_ROOT / 'application'; "
+                "assert engine.CONFIG_DIR == engine.BUNDLE_ROOT / 'configuration'; "
+                "assert engine.DATA_DIR == engine.BUNDLE_ROOT / 'data'; "
+                "assert engine.TEMP_DIR == engine.BUNDLE_ROOT / 'cache' / 'tmp'; "
+                "assert engine.CERTIFICATES_DIR == engine.BUNDLE_ROOT / 'certificates'; "
+                "assert engine.STORAGE_DIR == engine.BUNDLE_ROOT / 'storage'; "
+                "print('bundle-path-contract-ok')"
+            )
+            result = subprocess.run(
+                [sys.executable, "-c", script],
+                cwd=Path(__file__).resolve().parents[3],
+                env=env, capture_output=True, text=True, check=True,
+            )
+            self.assertIn("bundle-path-contract-ok", result.stdout)
+            self.assertFalse(home.exists(), "Bundle path resolution created host-home state")
 
 
 if __name__ == "__main__":
