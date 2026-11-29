@@ -15,7 +15,15 @@ STAGE="$OUTPUT_DIR/CIN"
 TMP="$(mktemp -d)"
 cleanup() { rm -rf "$TMP"; }
 trap cleanup EXIT
-mkdir -p "$STAGE"/{application,runtime,dependencies,engines,packages,certificates,resources,configuration,data,storage,cache,logs,licenses,release}
+mkdir -p "$STAGE"/{application,runtime,libraries,dependencies,engines,packages,certificates,resources,configuration,data,storage,cache,logs,licenses,release}
+cat > "$STAGE/libraries/README.md" <<'README'
+# CIN native libraries
+
+The primary Python/GTK/GLib/OpenSSL shared libraries are resolved from
+runtime/lib. Additional CIN-specific shared libraries, when required by the
+dependency audit, are placed here and loaded through an explicit bundle-local
+library path. Do not copy host libraries speculatively.
+README
 cat > "$STAGE/dependencies/README.md" <<'README'
 # Bundled dependencies
 
