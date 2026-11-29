@@ -15,7 +15,7 @@ The runtime is resolved from conda-forge using `runtime-environment.yml`. The bu
 | GObject stack | `glib`, `gobject-introspection` | GObject, Gio, GLib and introspection runtime |
 | Rendering/text | `cairo`, `pango`, `harfbuzz`, `gdk-pixbuf`, `graphene`, `libepoxy`, `libglvnd` | GTK drawing, text shaping, image loading, geometry, OpenGL abstraction and vendor-neutral GL dispatch |
 | Display protocols | `wayland`, `libxkbcommon`, `xorg-libx11`, `xorg-libxext`, `xorg-libxrender`, `xorg-libxrandr`, `xorg-libxi`, `xorg-libxcursor`, `xorg-libxfixes`, `xorg-libxcomposite`, `xorg-libxdamage`, `xorg-libxinerama` | Client-side protocol libraries; the actual compositor/X server and drivers remain host-provided |
-| Desktop metadata | `shared-mime-info` | MIME type database used by GIO/GTK |
+| Desktop/session integration | `shared-mime-info`, `dbus` | MIME database and D-Bus client library; the session bus and desktop portal remain host services |
 | Native runtime | `libffi`, `libgcc-ng`, `libstdcxx-ng` | Native ABI support used by conda-forge libraries |
 | Fonts and icons | `fontconfig`, `freetype`, `font-ttf-dejavu`, `fonts-conda-forge`, `adwaita-icon-theme` | Font discovery, rasterization, baseline fonts and GTK symbolic icons |
 | Cryptography/TLS | `openssl`, `ca-certificates`, `certifi` | Deploy signature verification and HTTPS trust roots |
@@ -52,7 +52,7 @@ These are not ordinary CIN application packages and cannot safely be replaced by
 | ELF dynamic loader and glibc ABI | Process startup and core OS ABI | Required; define minimum supported Linux baseline |
 | GPU/display drivers and firmware | Hardware-specific kernel/userspace interface | Required where graphics hardware needs them |
 | Wayland compositor or X11 server | The user's active desktop/display session | Required to show the GUI |
-| Session D-Bus and XDG runtime socket | Desktop/session IPC | Used when available |
+| Session D-Bus and XDG runtime socket | Desktop/session IPC | Used when available; the bus daemon and session socket remain host-provided |\n| Desktop URI handler / portal | Opens the project repository link and desktop integration requests | Optional host integration; not required for Lobby startup |
 | systemd user manager | Enforces current per-application cgroup network policy | Optional for launching; required for current network ON/OFF enforcement |
 | Host `systemctl` and `systemd-run` commands | Control the host's own systemd user manager and scope | Optional integration; not copied into the bundle |
 
