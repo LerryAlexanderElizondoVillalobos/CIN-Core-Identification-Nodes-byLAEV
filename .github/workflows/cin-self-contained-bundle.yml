@@ -1,0 +1,74 @@
+name: CIN — Self-Contained Main Lobby Bundle Prototype
+
+on:
+  pull_request:
+    paths:
+      - "MAIN/app/**"
+      - "MAIN/packaging/bundle/**"
+      - "MAIN/tests/**"
+      - ".github/workflows/cin-self-contained-bundle.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  bundle-prototype:
+    name: Build and launch bundled Lobby (${{ matrix.arch }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            arch: x86_64
+          - runner: ubuntu-24.04-arm
+            arch: aarch64
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare bundled GTK4/PyGObject runtime
+        uses: mamba-org/setup-micromamba@v2
+        with:
+          environment-file: MAIN/packaging/bundle/environment.yml
+          environment-name: cin-bundle
+          cache-environment: true
+      - name: Install CI-only display test tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb
+      - name: Start CI user's systemd manager for the network-scope smoke test
+        run: |
+          sudo loginctl enable-linger "$(id -un)"
+          sudo systemctl start "user@$(id -u).service"
+          echo "XDG_RUNTIME_DIR=/run/user/$(id -u)" >> "$GITHUB_ENV"
+          echo "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$(id -u)/bus" >> "$GITHUB_ENV"
+      - name: Build one-directory bundle archive
+        shell: bash -el {0}
+        run: |
+          bash MAIN/packaging/bundle/build-bundle.sh "$RUNNER_TEMP/cin-bundle-dist"
+          test -s "$RUNNER_TEMP/cin-bundle-dist/CIN_Main_Lobby_linux_${{ matrix.arch }}.tar.gz"
+      - name: Inspect archive layout and extract to a path containing spaces
+        run: |
+          set -euo pipefail
+          ARCHIVE="$RUNNER_TEMP/cin-bundle-dist/CIN_Main_Lobby_linux_${{ matrix.arch }}.tar.gz"
+          test "$(tar -tzf "$ARCHIVE" | awk -F/ 'NF {print $1}' | sort -u | wc -l)" -eq 1
+          test "$(tar -tzf "$ARCHIVE" | awk -F/ 'NF {print $1}' | sort -u)" = "CIN"
+          mkdir -p "$RUNNER_TEMP/CIN bundle test"
+          tar -xzf "$ARCHIVE" -C "$RUNNER_TEMP/CIN bundle test"
+          test -x "$RUNNER_TEMP/CIN bundle test/CIN/CIN_MAIN_LOBBY"
+          test -x "$RUNNER_TEMP/CIN bundle test/CIN/CIN_MAIN_LOBBY.desktop"
+      - name: Launch extracted bundle and test Lobby/Settings/network behavior
+        env:
+          GDK_BACKEND: x11
+        run: |
+          xvfb-run -a "$RUNNER_TEMP/CIN bundle test/CIN/CIN_MAIN_LOBBY" --smoke-test
+      - name: Verify bundle-local state and runtime relocation marker
+        run: |
+          set -euo pipefail
+          BUNDLE="$RUNNER_TEMP/CIN bundle test/CIN"
+          test -f "$BUNDLE/release/.runtime-relocated"
+          test -d "$BUNDLE/configuration"
+          test -d "$BUNDLE/data"
+          test -d "$BUNDLE/cache"
+          test -d "$BUNDLE/logs"
