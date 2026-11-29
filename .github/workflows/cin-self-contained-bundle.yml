@@ -122,8 +122,7 @@ jobs:
           from pathlib import Path
 
           runtime = Path(sys.argv[1])
-          candidates = [runtime / "bin/python", runtime / "bin/bash", runtime / "bin/openssl"]
-          candidates += [p for p in runtime.rglob("*.so*") if p.is_file()]
+          candidates = [p for p in runtime.rglob("*") if p.is_file()]
           seen = set()
           unresolved = []
           host = set()
