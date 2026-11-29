@@ -1,99 +1,102 @@
 # CIN Main — Delivery Roadmap
 
-The current Phase 1 distribution is a single, self-contained Debian archive named Core_Identification_Nodes.deb. It carries the CIN Main Lobby, Settings, component-aware Deploy engine, CIN-scoped network controller, and embedded user-space installer/uninstaller.
+**Active distribution architecture:** [Main Architecture V2 — Self-Contained Linux Directory](ARCHITECTURE/MAIN_ARCHITECTURE_V2.md)  
+**Execution plan:** [Self-Contained Main Lobby Workplan](WORKPLANS/SELF_CONTAINED_MAIN_LOBBY_WORKPLAN.md)
 
-## Milestone 1 — Official user-space Debian package
+## Distribution objective
 
-Package file: Core_Identification_Nodes.deb  
-Debian package: core-identification-nodes  
-Version: 0.3.0  
-Architecture: all
+Deliver one downloadable archive containing exactly one prepared top-level `CIN/` directory. The user extracts it, opens the directory and double-clicks the included Main Lobby launcher/icon. CIN's application, runtime, feasible dependencies, configuration, records, storage, cache, logs and resources remain inside that directory.
 
-### M1.1 — Main Lobby and Settings
-- Launch directly into Main Lobby.
-- Open Settings from the Lobby and return with Back.
-- Keep Create honest about unimplemented node/certificate workflows.
-- Keep Enter and Import disabled.
+No separate installer, system package registration, global launcher, administrator privilege, or first-run dependency installation is part of the target user experience.
 
-### M1.2 — Deploy engine
-- Build a deterministic local component manifest and SHA-256 fingerprint.
-- Verify official manifests with a separately provisioned Ed25519 publisher public key.
-- Compare additions, replacements and removals.
-- Stage HTTPS components and verify hashes.
-- Require explicit operator approval before applying a proposal.
-- Verify the resulting application tree and roll back on failure.
-- Preserve user data and publisher trust configuration across application replacement.
+The earlier Debian per-user installer is a migration source only. It is not the target distribution model. The new archive format and dependency-bundling technology are not considered selected until the bundle prototype passes the workplan's technical gates.
 
-The engine is installed in the package. Remote deployment is not active until the genuine publisher key and signed official manifest are provisioned.
+## Milestone 0 — Baseline inventory
 
-### M1.3 — Application-scoped network switch
-- Launch CIN inside cin-main-lobby.scope through the systemd user manager.
-- Apply IPAddressDeny=any to CIN only when the operator switches network access OFF.
-- Clear the CIN scope override when switched ON.
-- Do not modify host networking, NetworkManager or other applications.
-- Qualify the policy on x86_64 and ARM64 and verify that other host processes retain connectivity.
+<badge color="success">Source inspection completed</badge>
 
-### M1.4 — Single Debian installer
-- Build exactly Core_Identification_Nodes.deb.
-- Embed the user-space installer and uninstaller inside the package.
-- Extract and install as the normal user, without root, sudo, apt install or dpkg -i.
-- Place the application in ~/.local/opt/cin-main-lobby, launcher in ~/.local/bin, and desktop entry in ~/.local/share/applications.
-- Preserve user data and publisher configuration during replacement and uninstall.
+- Inspected the current Python 3 / GTK 4 / PyGObject Lobby.
+- Identified external host requirements: Python, GTK/PyGObject, OpenSSL, systemd user manager, systemd-run and cgroup networking support.
+- Identified external state paths under `~/.local` and `~/.config`, plus use of system temporary directories.
+- Confirmed the existing build produces a Debian payload and does not bundle the current runtime dependency graph.
+- Runtime closure, clean-host execution and relocatability remain unverified.
 
-### M1.5 — Continuous integration and release
-- Run source, Deploy and application contract tests.
-- Run network scope runtime tests on x86_64 and ARM64.
-- Build and inspect the Debian payload.
-- Install, launch, exercise navigation and network OFF/ON, then uninstall as an unprivileged user.
-- Publish only the single .deb artifact after all qualification gates pass.
+## Milestone 1 — Architecture and directory contract
 
-## Operator installation
+<badge color="success">Documented</badge>
 
-Extract the embedded bootstrap script and run it as the normal desktop user:
+- One top-level `CIN/` directory after extraction.
+- Included executable launcher and local desktop icon entry.
+- Bundle-relative application and resource paths.
+- Bundle-local configuration, trust material, persistent node data, storage, cache, logs and deployment records.
+- Separate replaceable application files from persistent records within the same directory.
+- Explicit host requirements and licensing boundaries.
+- No system-wide or user-wide CIN installation paths.
 
-~~~bash
-tmp="$(mktemp -d)"
-dpkg-deb --extract ./Core_Identification_Nodes.deb "$tmp"
-bash "$tmp/opt/cin-installer/install-user.sh" "$PWD/Core_Identification_Nodes.deb"
-result=$?
-rm -rf "$tmp"
-exit "$result"
-~~~
+## Milestone 2 — Runtime packaging prototype
 
-Launch with ~/.local/bin/cin-main. Uninstall with bash ~/.local/opt/cin-main-lobby/uninstall-user.sh.
+- Compare packaging approaches for the current GTK 4 / PyGObject application.
+- Bundle a real Python runtime and the maximum feasible GTK/native dependency closure.
+- Evaluate the existing systemd-based network switch as a host-service integration; it must not prevent the Lobby from launching when unavailable.
+- Launch from the extracted directory with no repository checkout and no user-installed Python packages.
+- Relocate the directory and repeat the launch.
+- Trace writes and verify all CIN-owned state remains below the bundle root.
 
-## Runtime prerequisites
+**Exit condition:** a working prototype and evidence-based packaging decision on a declared Linux baseline.
 
-Python 3, PyGObject, GTK 4, OpenSSL, dpkg-deb, a running systemd user manager and systemd/cgroup support for IPAddressDeny must be available. The CIN installer does not install system dependencies or request administrator privileges.
+## Milestone 3 — Complete self-contained application bundle
 
-## Milestone 2 — Main Lobby foundation
+- Integrate the selected runtime and all feasible dependencies.
+- Refactor launcher and resource resolution to be bundle-relative.
+- Refactor Deploy trust, staging, records and update paths to remain inside the directory.
+- Keep configuration, data and storage persistent across application replacement.
+- Include third-party licenses and build manifest.
+- Remove dependency installation and external path creation from normal startup.
 
-After the first installer has been qualified:
-- Establish private local storage.
-- Load installation and lifecycle records.
-- Reconstruct actual process state after restart.
-- Present pre-birth and incomplete states accurately.
+**Exit condition:** clean-environment launch, no first-run dependency installation, no CIN-owned writes outside the directory.
 
-## Milestone 3 — Genesis Environment Certificate
-- Implement environment collection and provenance labels.
-- Build and validate the Genesis Environment Manifest.
-- Register it as the first logical CIN record.
+## Milestone 4 — Double-click user experience
 
-## Milestone 4 — CIN Node Birth Certificate
-- Import the complete registered Genesis Manifest.
-- Finalize the approved identifier derivation profile and conformance vectors.
-- Integrate separate Node Birth Authorization.
-- Commit and independently verify the Node Birth Record and applicable technical node identifiers.
+- Include a recognizable Main Lobby launcher and icon.
+- Launch successfully from a file manager after extraction.
+- Handle downloaded executable trust prompts with clear instructions.
+- Work from paths with spaces/non-ASCII characters and from arbitrary current working directories.
+- No global desktop entry or command symlink.
 
-## Milestone 5 — CIN Global Personal Document and Node Marriage
-- Implement deterministic document identifier derivation.
-- Integrate an external wallet/signer.
-- Verify the signed association and persist both artifacts separately.
+**Exit condition:** operator completes extract → open folder → double-click → Main Lobby.
 
-## Phase 2 — CIN Package Engine Installer
+## Milestone 5 — Data lifecycle and updates
 
-A separate installer for the engine of engines, following the founding node and node-document association prerequisites. It will manage specialized packages, engines, dependencies, configuration, permissions, signing connectors and lifecycle.
+- Preserve configuration, publisher trust, deployment records and node data.
+- Stage application updates within the bundle.
+- Verify the updated application before activation and preserve the prior application on failure.
+- Make full-folder backup the documented backup method.
+- Removing the folder must not silently trigger deletion of external records because CIN has no external data store in this model.
+
+**Exit condition:** update and preservation tests pass.
+
+## Milestone 6 — Qualification and release
+
+- Source and bundle contract tests.
+- Dependency completeness checks.
+- Clean target Linux launch.
+- Relocation test.
+- Filesystem boundary test.
+- Architecture and desktop compatibility qualification.
+- Archive inspection: one top-level `CIN/` directory.
+- Manual double-click qualification.
+- Publish one archive only after all gates pass.
+
+## Product development after distribution foundation
+
+The distribution redesign does not claim these product capabilities are implemented. They remain in the existing product sequence:
+
+1. Main Lobby lifecycle foundation and local record persistence.
+2. Genesis Environment Certificate and Genesis Environment Manifest.
+3. CIN Node Birth Certificate and verified Node Birth Record.
+4. CIN Global Personal Document and Node Marriage Certificate with explicit external signing.
+5. Phase 2 CIN Package Engine and specialized engine packages, including dedicated Ledger, Binary Merkle Tree, Enterprise Merkle Tree, request/permission, external signing and generalized one-time resource engines.
 
 ## Release discipline
 
-A workflow contract check is not an application runtime test. CI qualification is not a substitute for manual operator qualification on the target desktop. A generated Debian payload is not considered released until all required Actions jobs pass and the operator can install and verify the intended behavior.
+A documentation update is not a working bundle. A successful source test is not dependency completeness. A generated archive is not a qualified release. Publish only an artifact that has passed the automated gates and manual extract-and-double-click verification on its declared target environment.
