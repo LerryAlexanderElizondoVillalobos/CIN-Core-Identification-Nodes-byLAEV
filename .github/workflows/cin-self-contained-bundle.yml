@@ -112,7 +112,26 @@ jobs:
           assert not missing, f"Runtime package inventory missing: {sorted(missing)}"
           assert "conda-pack" not in names, "Build-only conda-pack leaked into the shipped runtime"
           assert (root / "release/runtime-explicit-spec.txt").is_file()
-          print(f"PASS: {len(names)} runtime packages recorded; build-only tools excluded")
+          assert (root / "runtime/share/icons/Adwaita/index.theme").is_file()
+          dejavu_fonts = list((root / "runtime").rglob("DejaVuSans.ttf"))
+          assert dejavu_fonts, "Bundled DejaVu Sans font file is missing"
+          fc_match = root / "runtime/bin/fc-match"
+          assert fc_match.is_file(), "Bundled fontconfig fc-match utility is missing"
+          import os, subprocess
+          font_env = os.environ.copy()
+          font_env.update({
+              "FONTCONFIG_PATH": str(root / "runtime/etc/fonts"),
+              "FONTCONFIG_FILE": str(root / "runtime/etc/fonts/fonts.conf"),
+              "XDG_DATA_DIRS": str(root / "runtime/share"),
+              "HOME": str(root / "data/home"),
+              "XDG_CACHE_HOME": str(root / "cache/xdg"),
+          })
+          matched = subprocess.run(
+              [str(fc_match), "-f", "%{file}", "DejaVu Sans"],
+              capture_output=True, text=True, env=font_env, check=True,
+          ).stdout.strip()
+          assert matched and Path(matched).resolve().is_relative_to(root), f"Font resolved outside bundle: {matched}"
+          print(f"PASS: {len(names)} runtime packages recorded; build-only tools excluded; fonts/icons resolve locally")
           PY
       - name: Audit ELF dependency resolution
         run: |
