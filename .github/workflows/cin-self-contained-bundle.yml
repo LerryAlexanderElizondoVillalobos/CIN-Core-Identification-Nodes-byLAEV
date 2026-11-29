@@ -106,14 +106,14 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/cin-clean-home"
-          xvfb-run -a env -i \\
-            HOME="$RUNNER_TEMP/cin-clean-home" \\
-            USER="$(id -un)" LOGNAME="$(id -un)" \\
-            PATH="/usr/bin:/bin" \\
-            DISPLAY="$DISPLAY" XAUTHORITY="${XAUTHORITY:-}" \\
-            XDG_RUNTIME_DIR="$XDG_RUNTIME_DIR" \\
-            DBUS_SESSION_BUS_ADDRESS="$DBUS_SESSION_BUS_ADDRESS" \\
-            GDK_BACKEND=x11 PYTHONNOUSERSITE=1 \\
+          xvfb-run -a env -i \
+            HOME="$RUNNER_TEMP/cin-clean-home" \
+            USER="$(id -un)" LOGNAME="$(id -un)" \
+            PATH="/usr/bin:/bin" \
+            DISPLAY="$DISPLAY" XAUTHORITY="${XAUTHORITY:-}" \
+            XDG_RUNTIME_DIR="$XDG_RUNTIME_DIR" \
+            DBUS_SESSION_BUS_ADDRESS="$DBUS_SESSION_BUS_ADDRESS" \
+            GDK_BACKEND=x11 PYTHONNOUSERSITE=1 \
             "$RUNNER_TEMP/CIN bundle test/CIN/CIN_MAIN_LOBBY" --smoke-test
           test -d "$RUNNER_TEMP/cin-clean-home"
           test -z "$(find "$RUNNER_TEMP/cin-clean-home" -mindepth 1 -print -quit)"
