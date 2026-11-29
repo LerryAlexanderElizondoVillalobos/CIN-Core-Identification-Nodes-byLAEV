@@ -69,6 +69,8 @@ class BundlePathContractTests(unittest.TestCase):
             'export XDG_STATE_HOME="$ROOT/data/state"',
             'export XDG_DATA_DIRS="$RUNTIME/share:$ROOT/resources/share:',
             'export FONTCONFIG_PATH="$RUNTIME/etc/fonts"',
+            'cat > "$ROOT/configuration/fonts.conf" <<FONTCONFIG',
+            'export FONTCONFIG_FILE="$ROOT/configuration/fonts.conf"',
             'systemd scope unavailable; starting Lobby without per-application network enforcement.',
             'export TMPDIR="$CIN_TEMP_DIR"',
             'export PYTHONNOUSERSITE=1',
