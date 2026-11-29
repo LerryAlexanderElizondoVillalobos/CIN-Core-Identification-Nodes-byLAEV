@@ -85,7 +85,7 @@ class BundlePathContractTests(unittest.TestCase):
             "gobject-introspection", "cairo", "pango", "harfbuzz",
             "gdk-pixbuf", "graphene", "libepoxy", "wayland",
             "libxkbcommon", "libglvnd", "xorg-libx11", "xorg-libxext",
-            "shared-mime-info", "openssl", "ca-certificates", "certifi",
+            "shared-mime-info", "dbus", "openssl", "ca-certificates", "certifi",
             "fontconfig", "freetype", "font-ttf-dejavu",
             "fonts-conda-forge", "adwaita-icon-theme",
         ):
