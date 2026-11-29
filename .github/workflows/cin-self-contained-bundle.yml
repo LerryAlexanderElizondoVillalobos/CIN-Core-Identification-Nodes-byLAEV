@@ -102,7 +102,9 @@ jobs:
           export XDG_DATA_HOME="$BUNDLE/data/xdg"
           export XDG_CACHE_HOME="$BUNDLE/cache/xdg"
           export PYTHONNOUSERSITE=1
+          set +u
           source "$BUNDLE/runtime/bin/activate"
+          set -u
           "$BUNDLE/runtime/bin/python" - <<'PY'
           import os
           from pathlib import Path
