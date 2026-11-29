@@ -17,7 +17,7 @@ dependencies:
   - harfbuzz
   - gdk-pixbuf
   - graphene
-  - libepoxy
+  - epoxy
   - libglvnd
   - wayland
   - libxkbcommon
@@ -31,7 +31,6 @@ dependencies:
   - xorg-libxcomposite
   - xorg-libxdamage
   - xorg-libxinerama
-  - shared-mime-info
   - dbus
   - libffi
   - fontconfig
