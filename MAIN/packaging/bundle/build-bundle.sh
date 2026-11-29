@@ -90,8 +90,8 @@ while IFS= read -r -d '' license_file; do
   destination="$STAGE/licenses/runtime/$relative"
   mkdir -p "$(dirname -- "$destination")"
   cp -p "$license_file" "$destination"
-done < <(find "$RUNTIME_PREFIX" -type f \\
-  \\( -iname 'license*' -o -iname 'copying*' -o -iname 'notice*' \\) \\
+done < <(find "$RUNTIME_PREFIX" -type f \
+  \( -iname 'license*' -o -iname 'copying*' -o -iname 'notice*' \) \
   -not -path '*/conda-meta/*' -print0)
 test -x "$STAGE/runtime/bin/python"
 test -x "$STAGE/runtime/bin/bash"
