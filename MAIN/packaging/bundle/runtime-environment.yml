@@ -18,6 +18,9 @@ dependencies:
   - gdk-pixbuf
   - graphene
   - libffi
+  - fontconfig
+  - freetype
+  - font-ttf-dejavu-sans
 
   # Cryptographic and TLS runtime used by Deploy and Python HTTPS
   - openssl
