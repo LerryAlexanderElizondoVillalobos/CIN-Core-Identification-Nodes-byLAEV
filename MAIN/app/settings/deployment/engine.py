@@ -1,13 +1,13 @@
 """Component-aware, user-authorized CIN deployment primitives.
 
-The official channel supplies a JSON manifest and detached Ed25519 signature.
-The public key is provisioned locally at ~/.config/cin-main-lobby/deploy.pub;
-it is never accepted from the downloaded manifest.
+All mutable paths can be redirected into the self-contained CIN bundle by the
+launcher. Source/development use retains the legacy per-user defaults.
 """
 from __future__ import annotations
 
 import hashlib
 import json
+import os
 import shutil
 import subprocess
 import tempfile
@@ -21,9 +21,10 @@ from ..network_access import NetworkAccessController, NetworkAccessError
 APP_ID = "cin-main-lobby"
 MANIFEST_VERSION = 1
 DEFAULT_CHANNEL = "https://raw.githubusercontent.com/LerryAlexanderElizondoVillalobos/CIN-Core-Identification-Nodes-byLAEV/main/MAIN/deploy/official-manifest.json"
-APP_DIR = Path.home() / ".local/opt/cin-main-lobby"
-CONFIG_DIR = Path.home() / ".config/cin-main-lobby"
-DATA_DIR = Path.home() / ".local/share/cin-main-lobby"
+APP_DIR = Path(os.environ.get("CIN_APP_DIR", Path.home() / ".local/opt/cin-main-lobby")).expanduser()
+CONFIG_DIR = Path(os.environ.get("CIN_CONFIG_DIR", Path.home() / ".config/cin-main-lobby")).expanduser()
+DATA_DIR = Path(os.environ.get("CIN_DATA_DIR", Path.home() / ".local/share/cin-main-lobby")).expanduser()
+TEMP_DIR = Path(os.environ.get("CIN_TEMP_DIR", tempfile.gettempdir())).expanduser()
 KEY_PATH = CONFIG_DIR / "deploy.pub"
 RECORD_PATH = DATA_DIR / "deployment-record.json"
 
@@ -77,12 +78,14 @@ def local_manifest(root: Path = APP_DIR) -> dict:
     return body
 
 
-def verify_official_manifest(manifest: dict, signature: bytes, public_key: Path = KEY_PATH) -> None:
+def verify_official_manifest(manifest: dict, signature: bytes, public_key: Path | None = None) -> None:
     if manifest.get("schema") != MANIFEST_VERSION or manifest.get("application") != APP_ID:
         raise DeploymentError("Official manifest schema or application mismatch.")
+    public_key = public_key or KEY_PATH
     if not public_key.is_file():
         raise DeploymentError(f"Publisher key is not configured: {public_key}")
-    with tempfile.TemporaryDirectory(prefix="cin-verify-") as tmp:
+    TEMP_DIR.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix="cin-verify-", dir=str(TEMP_DIR)) as tmp:
         data = Path(tmp) / "manifest.json"
         sig = Path(tmp) / "manifest.sig"
         data.write_bytes(_canonical(manifest))
@@ -179,6 +182,7 @@ def stage_and_apply(proposal: dict, remote: dict, confirmed: bool, root: Path = 
             else:
                 shutil.rmtree(root, ignore_errors=True)
             raise
+    DATA_DIR.mkdir(parents=True, exist_ok=True)
     record = {"timestamp": datetime.now(timezone.utc).isoformat(), "result": "success",
               "base_build_hash": proposal["base_build_hash"], "target_build_hash": proposal["target_build_hash"]}
     RECORD_PATH.write_text(json.dumps(record, indent=2), encoding="utf-8")
