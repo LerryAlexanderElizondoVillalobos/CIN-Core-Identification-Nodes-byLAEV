@@ -100,8 +100,8 @@ cat > "$STAGE/configuration/fonts.conf" <<'FONTCONFIG'
 <?xml version="1.0"?>
 <!DOCTYPE fontconfig SYSTEM "urn:fontconfig:fonts.dtd">
 <fontconfig>
-  <dir prefix="relative">runtime/share/fonts</dir>
-  <cachedir prefix="relative">cache/fontconfig</cachedir>
+  <dir prefix="relative">../runtime/share/fonts</dir>
+  <cachedir prefix="relative">../cache/fontconfig</cachedir>
   <alias>
     <family>sans-serif</family>
     <prefer><family>DejaVu Sans</family></prefer>
