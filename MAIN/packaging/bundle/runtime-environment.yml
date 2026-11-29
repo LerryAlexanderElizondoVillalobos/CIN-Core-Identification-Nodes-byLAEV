@@ -18,6 +18,7 @@ dependencies:
   - gdk-pixbuf
   - graphene
   - libepoxy
+  - libglvnd
   - wayland
   - libxkbcommon
   - xorg-libx11
