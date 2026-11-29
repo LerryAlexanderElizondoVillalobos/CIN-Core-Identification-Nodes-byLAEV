@@ -36,7 +36,7 @@ jobs:
       - name: Install CI-only display test tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y xvfb
+          sudo apt-get install -y xvfb desktop-file-utils
       - name: Start CI user's systemd manager for the network-scope smoke test
         run: |
           sudo loginctl enable-linger "$(id -un)"
@@ -62,6 +62,7 @@ jobs:
           tar -xzf "$ARCHIVE" -C "$RUNNER_TEMP/CIN bundle test"
           test -x "$RUNNER_TEMP/CIN bundle test/CIN/CIN_MAIN_LOBBY"
           test -x "$RUNNER_TEMP/CIN bundle test/CIN/CIN_MAIN_LOBBY.desktop"
+          desktop-file-validate "$RUNNER_TEMP/CIN bundle test/CIN/CIN_MAIN_LOBBY.desktop"
       - name: Launch extracted bundle and test Lobby/Settings/network behavior
         env:
           GDK_BACKEND: x11
