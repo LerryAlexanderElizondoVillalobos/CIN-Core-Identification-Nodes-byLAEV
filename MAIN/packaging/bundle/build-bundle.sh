@@ -137,7 +137,18 @@ cat > "$ROOT/configuration/fonts.conf" <<FONTCONFIG
 <fontconfig>
   <dir>$RUNTIME/share/fonts</dir>
   <cachedir>$ROOT/cache/fontconfig</cachedir>
-  <include ignore_missing="yes">$RUNTIME/etc/fonts/conf.d</include>
+  <alias>
+    <family>sans-serif</family>
+    <prefer><family>DejaVu Sans</family></prefer>
+  </alias>
+  <alias>
+    <family>serif</family>
+    <prefer><family>DejaVu Serif</family></prefer>
+  </alias>
+  <alias>
+    <family>monospace</family>
+    <prefer><family>DejaVu Sans Mono</family></prefer>
+  </alias>
 </fontconfig>
 FONTCONFIG
 export FONTCONFIG_FILE="$ROOT/configuration/fonts.conf"
