@@ -2,7 +2,7 @@
 
 **Project:** CIN — Core Identification Nodes byLAEV  
 **Workstream:** Linux Main Lobby distribution redesign  
-**Status:** Phase 0 inventory completed from tracked source inspection; Phase 1 architecture documented; bundle prototype pending qualification  
+**Status:** Phase 0 inventory completed; Phase 1 architecture documented; first bundled-runtime prototype builds and launches successfully in CI on x86_64 and AArch64; full dependency closure, clean-host isolation, filesystem tracing and manual desktop double-click qualification remain pending  
 **Target branch:** `feat/self-contained-main-lobby`  
 **Architecture:** `MAIN/ARCHITECTURE/MAIN_ARCHITECTURE_V2.md`
 
@@ -113,10 +113,14 @@ The present build is **not self-contained**. GTK/PyGObject, Python, OpenSSL, sys
 
 ### Phase 2 — Bundle prototype
 
-- [ ] Compare viable packaging approaches against the actual GTK 4/PyGObject dependency graph.
-- [ ] Build a minimal bundle containing the actual Lobby and its selected runtime.
-- [ ] Launch it from its extracted directory without relying on the repository checkout.
-- [ ] Extract the archive directly into multiple arbitrary destination paths and launch from each fresh extraction; separately test whether a bundle can be moved after first launch.
+<badge color="success">First prototype CI passed on x86_64 and AArch64</badge>
+
+Evidence: [GitHub Actions run #5](https://github.com/LerryAlexanderElizondoVillalobos/CIN-Core-Identification-Nodes-byLAEV/actions/runs/46234361832). Both architecture jobs completed successfully. The jobs resolved the bundled Python 3.12 / GTK 4 / PyGObject / OpenSSL Conda-forge environment, ran repository unit tests, built the one-directory archive, extracted it into a path containing spaces, launched the bundled Lobby smoke test, and verified bundle-local configuration/data/cache/log directories and the runtime relocation marker.
+
+- [ ] Compare viable packaging approaches against the actual GTK 4/PyGObject dependency graph; Conda-pack is the first working candidate, not yet the final selected technology.
+- [x] Build a minimal bundle containing the actual Lobby and its selected runtime.
+- [x] Launch it from its extracted directory without relying on the repository checkout.
+- [ ] Extract the archive directly into multiple arbitrary destination paths and launch from each fresh extraction; separately test whether a bundle can be moved after first launch. Current Conda-pack prototype performs a one-time prefix adjustment and is not assumed movable after that step.
 - [ ] Run with a sanitized environment to detect accidental reliance on user-wide packages and environment variables.
 - [ ] Trace filesystem writes and confirm CIN-owned writes remain below the bundle root.
 - **Exit gate:** prototype starts from user-selected extraction paths and passes filesystem-boundary tests on a declared target Linux environment; post-first-launch relocation support is measured and documented.
@@ -188,4 +192,4 @@ Only mark a task complete when implementation or documentation exists and its st
 
 ## 10. Immediate next action
 
-Execute Phase 2: compare packaging approaches and build a minimal actual-Lobby bundle. Do not broadly refactor the application or select a packaging technology until the GTK/PyGObject runtime closure and relocation behavior have been demonstrated.
+Continue Phase 2: compare the working Conda-pack prototype with at least one alternative, then run sanitized-environment and filesystem-write tracing tests. Do not declare production dependency closure complete until every required native library and executable is verified as bundle-loaded or explicitly recorded as a host service.
