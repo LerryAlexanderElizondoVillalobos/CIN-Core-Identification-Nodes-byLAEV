@@ -69,7 +69,6 @@ class BundlePathContractTests(unittest.TestCase):
             'export XDG_STATE_HOME="$ROOT/data/state"',
             'export XDG_DATA_DIRS="$RUNTIME/share:$ROOT/resources/share:',
             'export FONTCONFIG_PATH="$RUNTIME/etc/fonts"',
-            'cat > "$ROOT/configuration/fonts.conf" <<FONTCONFIG',
             'export FONTCONFIG_FILE="$ROOT/configuration/fonts.conf"',
             'systemd scope unavailable; starting Lobby without per-application network enforcement.',
             'export TMPDIR="$CIN_TEMP_DIR"',
@@ -96,6 +95,9 @@ class BundlePathContractTests(unittest.TestCase):
             self.assertIn(f"  - {package}", runtime)
         self.assertIn("conda-pack", builder)
         self.assertNotIn("conda-pack", runtime)
+        builder_script = (root / "build-bundle.sh").read_text(encoding="utf-8")
+        self.assertIn('<dir prefix="relative">../runtime/share/fonts</dir>', builder_script)
+        self.assertIn('<cachedir prefix="relative">../cache/fontconfig</cachedir>', builder_script)
 
     def test_offline_smoke_test_is_available_without_network_controller(self):
         app = (Path(__file__).resolve().parents[3] / "MAIN/app/launcher/cin_main.py").read_text(encoding="utf-8")
