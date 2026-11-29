@@ -72,6 +72,8 @@ class BundlePathContractTests(unittest.TestCase):
             'systemd scope unavailable; starting Lobby without per-application network enforcement.',
             'export TMPDIR="$CIN_TEMP_DIR"',
             'export PYTHONNOUSERSITE=1',
+            'LOG_FILE="$ROOT/logs/main-lobby.log"',
+            '>> "$LOG_FILE" 2>&1',
         )
         for contract in required_contract:
             self.assertIn(contract, launcher)
