@@ -100,8 +100,8 @@ cat > "$STAGE/configuration/fonts.conf" <<'FONTCONFIG'
 <?xml version="1.0"?>
 <!DOCTYPE fontconfig SYSTEM "urn:fontconfig:fonts.dtd">
 <fontconfig>
-  <dir prefix="relative">../runtime/share/fonts</dir>
-  <cachedir prefix="relative">../cache/fontconfig</cachedir>
+  <dir prefix="relative">runtime/share/fonts</dir>
+  <cachedir prefix="relative">cache/fontconfig</cachedir>
   <alias>
     <family>sans-serif</family>
     <prefer><family>DejaVu Sans</family></prefer>
@@ -149,7 +149,7 @@ export XDG_CACHE_HOME="$ROOT/cache/xdg"
 export XDG_STATE_HOME="$ROOT/data/state"
 export XDG_DATA_DIRS="$RUNTIME/share:$ROOT/resources/share:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
 export XDG_CONFIG_DIRS="$RUNTIME/etc/xdg:${XDG_CONFIG_DIRS:-/etc/xdg}"
-export FONTCONFIG_PATH="$RUNTIME/etc/fonts"
+export FONTCONFIG_PATH="$ROOT/configuration"
 # Fontconfig is generated at build time with relative bundle paths; no host font directories are searched.
 export FONTCONFIG_FILE="$ROOT/configuration/fonts.conf"
 if [[ -d "$RUNTIME/share/glib-2.0/schemas" ]]; then
@@ -158,6 +158,8 @@ fi
 export TMPDIR="$CIN_TEMP_DIR"
 export PYTHONNOUSERSITE=1
 mkdir -p "$HOME" "$CIN_TEMP_DIR" "$XDG_CONFIG_HOME" "$XDG_DATA_HOME" "$XDG_CACHE_HOME" "$XDG_STATE_HOME"
+# Fontconfig relative paths and application resources are anchored to the bundle root.
+cd "$ROOT"
 if [[ ! -f "$ROOT/release/.runtime-relocated" ]]; then
   "$RUNTIME/bin/python" "$RUNTIME/bin/conda-unpack" >> "$LOG_FILE" 2>&1
   : > "$ROOT/release/.runtime-relocated"
