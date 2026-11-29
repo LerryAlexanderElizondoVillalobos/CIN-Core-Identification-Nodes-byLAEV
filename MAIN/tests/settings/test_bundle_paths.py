@@ -67,6 +67,8 @@ class BundlePathContractTests(unittest.TestCase):
             'export XDG_DATA_HOME="$ROOT/data/xdg"',
             'export XDG_CACHE_HOME="$ROOT/cache/xdg"',
             'export XDG_STATE_HOME="$ROOT/data/state"',
+            'export XDG_DATA_DIRS="$RUNTIME/share:$ROOT/resources/share:',
+            'export FONTCONFIG_PATH="$RUNTIME/etc/fonts"',
             'export TMPDIR="$CIN_TEMP_DIR"',
             'export PYTHONNOUSERSITE=1',
         )
@@ -81,8 +83,10 @@ class BundlePathContractTests(unittest.TestCase):
             "python=3.12", "bash", "gtk4", "pygobject", "glib",
             "gobject-introspection", "cairo", "pango", "harfbuzz",
             "gdk-pixbuf", "graphene", "libepoxy", "wayland",
-            "libxkbcommon", "openssl", "ca-certificates", "certifi",
+            "libxkbcommon", "xorg-libx11", "xorg-libxext",
+            "shared-mime-info", "openssl", "ca-certificates", "certifi",
             "fontconfig", "freetype", "font-ttf-dejavu",
+            "fonts-conda-forge", "adwaita-icon-theme",
         ):
             self.assertIn(f"  - {package}", runtime)
         self.assertIn("conda-pack", builder)
