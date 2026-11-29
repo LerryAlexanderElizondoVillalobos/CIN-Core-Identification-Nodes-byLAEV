@@ -17,7 +17,7 @@ The runtime is resolved from conda-forge using `runtime-environment.yml`. The bu
 | Display protocols | `wayland`, `libxkbcommon`, `xorg-libx11`, `xorg-libxext`, `xorg-libxrender`, `xorg-libxrandr`, `xorg-libxi`, `xorg-libxcursor`, `xorg-libxfixes`, `xorg-libxcomposite`, `xorg-libxdamage`, `xorg-libxinerama` | Client-side protocol libraries; the actual compositor/X server and drivers remain host-provided |
 | Desktop metadata | `shared-mime-info` | MIME type database used by GIO/GTK |
 | Native runtime | `libffi`, `libgcc-ng`, `libstdcxx-ng` | Native ABI support used by conda-forge libraries |
-| Fonts | `fontconfig`, `freetype`, `font-ttf-dejavu` | Font discovery, rasterization and a redistributable baseline font |
+| Fonts and icons | `fontconfig`, `freetype`, `font-ttf-dejavu`, `fonts-conda-forge`, `adwaita-icon-theme` | Font discovery, rasterization, baseline fonts and GTK symbolic icons |
 | Cryptography/TLS | `openssl`, `ca-certificates`, `certifi` | Deploy signature verification and HTTPS trust roots |
 
 The direct packages are explicit runtime requirements. GTK's documented supporting stack also includes GLib, GdkPixbuf, Pango, GObject Introspection, X Window libraries, fontconfig, Cairo, libepoxy, Graphene and Wayland; the conda-forge runtime explicitly requests these components where available. See the [GTK build dependency documentation](https://docs.gtk.org/gtk4/building.html). The complete transitive package set is not inferred from this table. It is captured from the resolved runtime environment in:
@@ -69,6 +69,7 @@ The qualification workflow must record which mapped shared libraries are loaded 
 - Lobby startup and local navigation must work offline.
 - Official-channel checks and deployment downloads require network connectivity.
 - The runtime contains OpenSSL and CA certificate material.
+- The launcher places the bundled runtime's `share/`, fontconfig, XDG data/config and GSettings schema directories ahead of host fallback locations so bundled icons/fonts/schemas are discoverable.
 - The current CIN network switch depends on systemd's user-scope `IPAddressDeny` property and cgroup support. This is a host integration, not a bundled daemon.
 - The package must not fetch or install missing runtime dependencies during extraction or first launch.
 
