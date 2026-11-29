@@ -73,6 +73,21 @@ class BundlePathContractTests(unittest.TestCase):
         for contract in required_contract:
             self.assertIn(contract, launcher)
 
+    def test_runtime_dependencies_are_separate_from_build_tools(self):
+        root = Path(__file__).resolve().parents[3] / "MAIN/packaging/bundle"
+        runtime = (root / "runtime-environment.yml").read_text(encoding="utf-8")
+        builder = (root / "environment.yml").read_text(encoding="utf-8")
+        for package in (
+            "python=3.12", "bash", "gtk4", "pygobject", "glib",
+            "gobject-introspection", "cairo", "pango", "harfbuzz",
+            "gdk-pixbuf", "graphene", "libepoxy", "wayland",
+            "libxkbcommon", "openssl", "ca-certificates", "certifi",
+            "fontconfig", "freetype", "font-ttf-dejavu",
+        ):
+            self.assertIn(f"  - {package}", runtime)
+        self.assertIn("conda-pack", builder)
+        self.assertNotIn("conda-pack", runtime)
+
     def test_bundle_mode_ignores_external_home_and_xdg_locations(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp) / "chosen CIN directory"
