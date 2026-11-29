@@ -159,10 +159,11 @@ chmod 0755 "$STAGE/CIN_MAIN_LOBBY.desktop"
 cat > "$STAGE/licenses/THIRD_PARTY_NOTICES.md" <<'NOTICES'
 # Third-party notices
 
-This is a prototype bundle. Before a public release, generate and review the
-complete package/license inventory from the bundled runtime's conda metadata
-and include required license texts and notices for every redistributed
-component. Do not publish this prototype as a production release.
+The builder copies license and notice files found in the installed runtime and
+records package license metadata in release/package-inventory.json. This
+automated collection is not a legal review: before public release, reconcile
+the inventory with every redistributed component and verify required notices.
+Do not publish this prototype as a production release.
 NOTICES
 ARCH="$(uname -m)"
 python3 - "$STAGE/release/build-info.json" "$STAGE/release/package-inventory.json" "$RUNTIME_PREFIX" "$ARCH" <<'PY'
