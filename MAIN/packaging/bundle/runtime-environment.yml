@@ -17,10 +17,24 @@ dependencies:
   - harfbuzz
   - gdk-pixbuf
   - graphene
+  - libepoxy
+  - wayland
+  - libxkbcommon
+  - xorg-libx11
+  - xorg-libxext
+  - xorg-libxrender
+  - xorg-libxrandr
+  - xorg-libxi
+  - xorg-libxcursor
+  - xorg-libxfixes
+  - xorg-libxcomposite
+  - xorg-libxdamage
+  - xorg-libxinerama
+  - shared-mime-info
   - libffi
   - fontconfig
   - freetype
-  - font-ttf-dejavu-sans
+  - font-ttf-dejavu
 
   # Cryptographic and TLS runtime used by Deploy and Python HTTPS
   - openssl
