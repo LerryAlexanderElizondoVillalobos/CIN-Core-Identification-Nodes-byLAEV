@@ -32,6 +32,7 @@ dependencies:
   - xorg-libxdamage
   - xorg-libxinerama
   - shared-mime-info
+  - dbus
   - libffi
   - fontconfig
   - freetype
