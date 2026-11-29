@@ -78,6 +78,7 @@ class BundlePathContractTests(unittest.TestCase):
         )
         for contract in required_contract:
             self.assertIn(contract, launcher)
+        self.assertIn('cd "$ROOT"', launcher)
 
     def test_runtime_dependencies_are_separate_from_build_tools(self):
         root = Path(__file__).resolve().parents[3] / "MAIN/packaging/bundle"
