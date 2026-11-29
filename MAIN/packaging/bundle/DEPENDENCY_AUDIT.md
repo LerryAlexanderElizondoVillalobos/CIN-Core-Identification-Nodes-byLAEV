@@ -13,12 +13,14 @@ The runtime is resolved from conda-forge using `runtime-environment.yml`. The bu
 | Language and launcher | `python=3.12`, `bash` | Execute the application and the bundle launcher |
 | GUI | `gtk4`, `pygobject` | GTK 4 interface and Python bindings |
 | GObject stack | `glib`, `gobject-introspection` | GObject, Gio, GLib and introspection runtime |
-| Rendering/text | `cairo`, `pango`, `harfbuzz`, `gdk-pixbuf`, `graphene` | GTK drawing, text shaping, image loading and geometry |
+| Rendering/text | `cairo`, `pango`, `harfbuzz`, `gdk-pixbuf`, `graphene`, `libepoxy` | GTK drawing, text shaping, image loading, geometry and OpenGL abstraction |
+| Display protocols | `wayland`, `libxkbcommon`, `xorg-libx11`, `xorg-libxext`, `xorg-libxrender`, `xorg-libxrandr`, `xorg-libxi`, `xorg-libxcursor`, `xorg-libxfixes`, `xorg-libxcomposite`, `xorg-libxdamage`, `xorg-libxinerama` | Client-side protocol libraries; the actual compositor/X server and drivers remain host-provided |
+| Desktop metadata | `shared-mime-info` | MIME type database used by GIO/GTK |
 | Native runtime | `libffi`, `libgcc-ng`, `libstdcxx-ng` | Native ABI support used by conda-forge libraries |
-| Fonts | `fontconfig`, `freetype`, `font-ttf-dejavu-sans` | Font discovery, rasterization and a redistributable baseline font |
+| Fonts | `fontconfig`, `freetype`, `font-ttf-dejavu` | Font discovery, rasterization and a redistributable baseline font |
 | Cryptography/TLS | `openssl`, `ca-certificates`, `certifi` | Deploy signature verification and HTTPS trust roots |
 
-The complete transitive package set is not inferred from this table. It is captured from the resolved runtime environment in:
+The direct packages are explicit runtime requirements. GTK's documented supporting stack also includes GLib, GdkPixbuf, Pango, GObject Introspection, X Window libraries, fontconfig, Cairo, libepoxy, Graphene and Wayland; the conda-forge runtime explicitly requests these components where available. See the [GTK build dependency documentation](https://docs.gtk.org/gtk4/building.html). The complete transitive package set is not inferred from this table. It is captured from the resolved runtime environment in:
 
 - `release/package-inventory.json` — package name, version, build, license metadata and channel.
 - `release/runtime-explicit-spec.txt` — exact package URLs/builds resolved for that architecture.
