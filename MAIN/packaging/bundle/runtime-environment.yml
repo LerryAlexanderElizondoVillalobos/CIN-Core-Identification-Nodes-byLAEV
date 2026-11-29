@@ -35,6 +35,8 @@ dependencies:
   - fontconfig
   - freetype
   - font-ttf-dejavu
+  - fonts-conda-forge
+  - adwaita-icon-theme
 
   # Cryptographic and TLS runtime used by Deploy and Python HTTPS
   - openssl
