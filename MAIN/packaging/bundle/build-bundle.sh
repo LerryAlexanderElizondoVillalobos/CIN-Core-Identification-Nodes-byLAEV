@@ -55,7 +55,9 @@ if [[ ! -f "$ROOT/release/.runtime-relocated" ]]; then
   : > "$ROOT/release/.runtime-relocated"
 fi
 # shellcheck disable=SC1091
+set +u
 source "$RUNTIME/bin/activate"
+set -u
 export PATH="$RUNTIME/bin:$PATH"
 if command -v systemd-run >/dev/null 2>&1 && command -v systemctl >/dev/null 2>&1 \
    && systemctl --user show-environment >/dev/null 2>&1; then
