@@ -119,6 +119,14 @@ jobs:
           assert fc_match.is_file(), "Bundled fontconfig fc-match utility is missing"
           import os, subprocess
           font_env = os.environ.copy()
+          relocate = subprocess.run(
+              [str(root / "runtime/bin/python"), str(root / "runtime/bin/conda-unpack")],
+              capture_output=True, text=True, env=font_env, cwd=root,
+          )
+          if relocate.returncode:
+              raise AssertionError(f"Bundled runtime relocation failed: {relocate.stdout} {relocate.stderr}")
+          (root / "release/.runtime-relocated").touch()
+          print(f"Bundled DejaVu font files: {[str(p.relative_to(root)) for p in dejavu_fonts[:20]]}")
           font_env.update({
               "FONTCONFIG_PATH": str(root / "configuration"),
               "FONTCONFIG_FILE": str(root / "configuration/fonts.conf"),
