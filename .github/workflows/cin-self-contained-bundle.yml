@@ -97,6 +97,63 @@ jobs:
                       "resources", "licenses", "logs", "cache", "release")
           assert all((root / name).is_dir() for name in required)
           print(f"PASS: {len(manifest['components'])} bundled files and all directory contracts verified")
+          inventory = json.loads((root / "release/package-inventory.json").read_text())
+          names = {item["name"] for item in inventory}
+          required_packages = {
+              "python", "bash", "gtk4", "pygobject", "glib",
+              "gobject-introspection", "cairo", "pango", "harfbuzz",
+              "gdk-pixbuf", "graphene", "libepoxy", "openssl",
+              "ca-certificates", "certifi", "fontconfig", "freetype",
+              "font-ttf-dejavu",
+          }
+          missing = required_packages - names
+          assert not missing, f"Runtime package inventory missing: {sorted(missing)}"
+          assert "conda-pack" not in names, "Build-only conda-pack leaked into the shipped runtime"
+          assert (root / "release/runtime-explicit-spec.txt").is_file()
+          print(f"PASS: {len(names)} runtime packages recorded; build-only tools excluded")
+          PY
+      - name: Audit ELF dependency resolution
+        run: |
+          set -euo pipefail
+          python3 - "$RUNNER_TEMP/CIN bundle test/CIN/runtime" <<'PY'
+          import subprocess, sys
+          from pathlib import Path
+
+          runtime = Path(sys.argv[1])
+          candidates = [runtime / "bin/python", runtime / "bin/bash", runtime / "bin/openssl"]
+          candidates += [p for p in runtime.rglob("*.so*") if p.is_file()]
+          seen = set()
+          unresolved = []
+          host = set()
+          inspected = 0
+          for binary in candidates:
+              try:
+                  if binary.read_bytes()[:4] != b"\\x7fELF":
+                      continue
+              except OSError:
+                  continue
+              result = subprocess.run(["ldd", str(binary)], capture_output=True, text=True)
+              output = result.stdout + result.stderr
+              inspected += 1
+              for line in output.splitlines():
+                  if "not found" in line:
+                      unresolved.append((str(binary), line.strip()))
+                      continue
+                  if "=>" in line:
+                      target = line.split("=>", 1)[1].strip().split(" ", 1)[0]
+                  elif line.lstrip().startswith("/"):
+                      target = line.strip().split(" ", 1)[0]
+                  else:
+                      continue
+                  if target.startswith("/") and not target.startswith(str(runtime)):
+                      seen.add(target)
+          if unresolved:
+              raise SystemExit("Unresolved ELF dependencies:\\n" + "\\n".join(f"{a}: {b}" for a,b in unresolved))
+          host = sorted(seen)
+          print(f"PASS: inspected {inspected} ELF objects; no unresolved shared libraries")
+          print("Host-resolved ELF dependencies requiring classification:")
+          for path in host:
+              print(f"HOST-ELF: {path}")
           PY
       - name: Verify GTK, introspection and OpenSSL libraries load from the bundle
         run: |
