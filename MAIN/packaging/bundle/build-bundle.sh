@@ -130,9 +130,17 @@ export XDG_STATE_HOME="$ROOT/data/state"
 export XDG_DATA_DIRS="$RUNTIME/share:$ROOT/resources/share:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
 export XDG_CONFIG_DIRS="$RUNTIME/etc/xdg:${XDG_CONFIG_DIRS:-/etc/xdg}"
 export FONTCONFIG_PATH="$RUNTIME/etc/fonts"
-if [[ -f "$RUNTIME/etc/fonts/fonts.conf" ]]; then
-  export FONTCONFIG_FILE="$RUNTIME/etc/fonts/fonts.conf"
-fi
+# Use a bundle-owned fontconfig file so host fonts cannot silently satisfy CIN's font lookup.
+cat > "$ROOT/configuration/fonts.conf" <<FONTCONFIG
+<?xml version="1.0"?>
+<!DOCTYPE fontconfig SYSTEM "fonts.dtd">
+<fontconfig>
+  <dir>$RUNTIME/share/fonts</dir>
+  <cachedir>$ROOT/cache/fontconfig</cachedir>
+  <include ignore_missing="yes">$RUNTIME/etc/fonts/conf.d</include>
+</fontconfig>
+FONTCONFIG
+export FONTCONFIG_FILE="$ROOT/configuration/fonts.conf"
 if [[ -d "$RUNTIME/share/glib-2.0/schemas" ]]; then
   export GSETTINGS_SCHEMA_DIR="$RUNTIME/share/glib-2.0/schemas"
 fi
