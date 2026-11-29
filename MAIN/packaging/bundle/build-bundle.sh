@@ -64,7 +64,7 @@ if command -v systemd-run >/dev/null 2>&1 && command -v systemctl >/dev/null 2>&
 fi
 exec "$RUNTIME/bin/python" "$ROOT/application/cin_main.py" "$@"
 LAUNCHER
-chmod 0755 "$STAGE/CIN_MAIN_LOBBY"
+chmod 0755 "$STAGE/CIN_MAIN_LOBBY.sh"
 cat > "$STAGE/CIN_MAIN_LOBBY.desktop" <<'DESKTOP'
 [Desktop Entry]
 Type=Application
