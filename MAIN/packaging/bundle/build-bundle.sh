@@ -144,7 +144,7 @@ for metadata in sorted((prefix / "conda-meta").glob("*.json")):
         "license_family": item.get("license_family"),
         "channel": item.get("channel"),
     })
-inventory.write_text(json.dumps(packages, indent=2) + "\\n", encoding="utf-8")
+inventory.write_text(json.dumps(packages, indent=2) + "\n", encoding="utf-8")
 build_info.write_text(json.dumps({
     "application": "cin-main-lobby",
     "bundle_schema": 1,
@@ -154,7 +154,7 @@ build_info.write_text(json.dumps({
     "runtime": "conda-forge Python 3.12 / GTK4 / PyGObject / OpenSSL",
     "package_inventory": "package-inventory.json",
     "qualification": "prototype-not-for-production"
-}, indent=2) + "\\n", encoding="utf-8")
+}, indent=2) + "\n", encoding="utf-8")
 PY
 ARCHIVE="$OUTPUT_DIR/CIN_Main_Lobby_linux_$ARCH.tar.gz"
 tar -czf "$ARCHIVE" -C "$OUTPUT_DIR" CIN
