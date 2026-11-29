@@ -75,6 +75,8 @@ if [[ ! -x "$RUNTIME/bin/python" || ! -f "$ROOT/application/cin_main.py" ]]; the
 fi
 mkdir -p "$ROOT"/{configuration,data,storage,cache,logs,release}
 export CIN_BUNDLE_ROOT="$ROOT"
+# Keep HOME and all XDG-managed application state inside this extracted directory.
+export HOME="$ROOT/data/home"
 export CIN_APP_DIR="$ROOT/application"
 export CIN_CONFIG_DIR="$ROOT/configuration"
 export CIN_DATA_DIR="$ROOT/data"
@@ -82,8 +84,10 @@ export CIN_TEMP_DIR="$ROOT/cache/tmp"
 export XDG_CONFIG_HOME="$ROOT/configuration/xdg"
 export XDG_DATA_HOME="$ROOT/data/xdg"
 export XDG_CACHE_HOME="$ROOT/cache/xdg"
+export XDG_STATE_HOME="$ROOT/data/state"
+export TMPDIR="$CIN_TEMP_DIR"
 export PYTHONNOUSERSITE=1
-mkdir -p "$CIN_TEMP_DIR" "$XDG_CONFIG_HOME" "$XDG_DATA_HOME" "$XDG_CACHE_HOME"
+mkdir -p "$HOME" "$CIN_TEMP_DIR" "$XDG_CONFIG_HOME" "$XDG_DATA_HOME" "$XDG_CACHE_HOME" "$XDG_STATE_HOME"
 if [[ ! -f "$ROOT/release/.runtime-relocated" ]]; then
   "$RUNTIME/bin/python" "$RUNTIME/bin/conda-unpack"
   : > "$ROOT/release/.runtime-relocated"
