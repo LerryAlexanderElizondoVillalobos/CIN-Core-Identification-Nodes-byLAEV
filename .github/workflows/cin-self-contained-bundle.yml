@@ -120,7 +120,7 @@ jobs:
           import os, subprocess
           font_env = os.environ.copy()
           font_env.update({
-              "FONTCONFIG_PATH": str(root / "runtime/etc/fonts"),
+              "FONTCONFIG_PATH": str(root / "configuration"),
               "FONTCONFIG_FILE": str(root / "configuration/fonts.conf"),
               "XDG_DATA_DIRS": str(root / "runtime/share"),
               "HOME": str(root / "data/home"),
@@ -128,7 +128,7 @@ jobs:
           })
           matched = subprocess.run(
               [str(fc_match), "-f", "%{file}", "DejaVu Sans"],
-              capture_output=True, text=True, env=font_env, check=True,
+              capture_output=True, text=True, env=font_env, cwd=root, check=True,
           ).stdout.strip()
           assert matched and Path(matched).resolve().is_relative_to(root), f"Font resolved outside bundle: {matched}"
           print(f"PASS: {len(names)} runtime packages recorded; build-only tools excluded; fonts/icons resolve locally")
