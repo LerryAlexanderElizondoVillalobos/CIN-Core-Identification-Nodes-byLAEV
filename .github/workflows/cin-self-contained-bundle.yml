@@ -219,6 +219,7 @@ jobs:
               "$1" --smoke-test
           ' cin-clean-launch "$BUNDLE/CIN_MAIN_LOBBY"
           test -z "$(find "$CIN_CLEAN_HOME" -mindepth 1 -print -quit)"
+          grep -q "PASS: Lobby navigation and CIN-only network OFF/ON policy work." "$BUNDLE/logs/main-lobby.log"
           test -d "$RUNNER_TEMP/cin-clean-home"
           test -z "$(find "$RUNNER_TEMP/cin-clean-home" -mindepth 1 -print -quit)"
       - name: Verify offline startup without host systemd commands
@@ -235,6 +236,7 @@ jobs:
               "$1/CIN_MAIN_LOBBY" --offline-smoke-test
           ' cin-offline-launch "$BUNDLE" "$OFFLINE_HOME"
           test -z "$(find "$OFFLINE_HOME" -mindepth 1 -print -quit)"
+          grep -q "PASS: Lobby starts and navigates offline without requiring systemd network control." "$BUNDLE/logs/main-lobby.log"
       - name: Retain prototype archive for inspection
         uses: actions/upload-artifact@v4
         with:
