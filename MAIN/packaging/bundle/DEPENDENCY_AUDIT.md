@@ -71,7 +71,7 @@ The qualification workflow must record which mapped shared libraries are loaded 
 - Lobby startup and local navigation must work offline.
 - Official-channel checks and deployment downloads require network connectivity.
 - The runtime contains OpenSSL and CA certificate material.
-- The launcher places the bundled runtime's `share/`, icon theme, XDG data/config and GSettings schema directories ahead of host fallback locations. It generates a bundle-owned fontconfig file that points to the fonts inside `CIN/runtime/share/fonts` and caches under `CIN/cache/fontconfig`; the UI therefore does not silently depend on fonts installed by the host.
+- The launcher places the bundled runtime's `share/`, icon theme, XDG data/config and GSettings schema directories ahead of host fallback locations. The builder includes a bundle-owned, relocatable fontconfig file that points to the fonts inside `CIN/runtime/share/fonts` and caches under `CIN/cache/fontconfig`; the UI therefore does not silently depend on fonts installed by the host.
 - The current CIN network switch depends on systemd's user-scope `IPAddressDeny` property and cgroup support. This is a host integration, not a bundled daemon.
 - The package must not fetch or install missing runtime dependencies during extraction or first launch.
 
