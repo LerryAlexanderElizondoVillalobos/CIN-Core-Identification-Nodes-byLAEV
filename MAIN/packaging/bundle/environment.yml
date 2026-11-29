@@ -1,11 +1,7 @@
-name: cin-bundle
+name: cin-bundle-builder
 channels:
   - conda-forge
 channel_priority: strict
 dependencies:
   - python=3.12
-  - bash
-  - pygobject
-  - gtk4
-  - openssl
   - conda-pack
