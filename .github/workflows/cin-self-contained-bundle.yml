@@ -1,6 +1,14 @@
 name: CIN — Self-Contained Main Lobby Bundle Prototype
 
 on:
+  push:
+    branches:
+      - feat/self-contained-main-lobby
+    paths:
+      - "MAIN/app/**"
+      - "MAIN/packaging/bundle/**"
+      - "MAIN/tests/**"
+      - ".github/workflows/cin-self-contained-bundle.yml"
   pull_request:
     paths:
       - "MAIN/app/**"
@@ -63,6 +71,37 @@ jobs:
           test -x "$RUNNER_TEMP/CIN bundle test/CIN/CIN_MAIN_LOBBY"
           test -x "$RUNNER_TEMP/CIN bundle test/CIN/CIN_MAIN_LOBBY.desktop"
           desktop-file-validate "$RUNNER_TEMP/CIN bundle test/CIN/CIN_MAIN_LOBBY.desktop"
+      - name: Verify GTK, introspection and OpenSSL libraries load from the bundle
+        run: |
+          set -euo pipefail
+          BUNDLE="$RUNNER_TEMP/CIN bundle test/CIN"
+          export CIN_BUNDLE_ROOT="$BUNDLE"
+          export HOME="$BUNDLE/data/home"
+          export XDG_CONFIG_HOME="$BUNDLE/configuration/xdg"
+          export XDG_DATA_HOME="$BUNDLE/data/xdg"
+          export XDG_CACHE_HOME="$BUNDLE/cache/xdg"
+          export PYTHONNOUSERSITE=1
+          source "$BUNDLE/runtime/bin/activate"
+          "$BUNDLE/runtime/bin/python" - <<'PY'
+          import os
+          from pathlib import Path
+          import gi
+          import ssl
+
+          gi.require_version("Gtk", "4.0")
+          from gi.repository import Gtk, Gio, GLib
+
+          root = Path(os.environ["CIN_BUNDLE_ROOT"]).resolve()
+          maps = Path("/proc/self/maps").read_text(encoding="utf-8")
+          required = ("libgtk-4", "libgirepository", "libssl", "libcrypto")
+          for library in required:
+              matches = [line for line in maps.splitlines() if library in line and "/" in line]
+              if not matches:
+                  raise SystemExit(f"Required library was not loaded: {library}")
+              if not any(str(root) in line for line in matches):
+                  raise SystemExit(f"{library} was not loaded from the CIN bundle")
+          print(f"PASS: GTK {Gtk.get_major_version()}, GLib and OpenSSL {ssl.OPENSSL_VERSION} load from {root}")
+          PY
       - name: Launch extracted bundle in a sanitized host environment
         run: |
           set -euo pipefail
