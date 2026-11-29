@@ -36,6 +36,27 @@ class BundlePathContractTests(unittest.TestCase):
             for path in paths:
                 self.assertTrue(path.is_relative_to(root), f"{path} escaped {root}")
 
+    def test_packaged_signature_verification_requires_bundled_openssl(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "CIN"
+            openssl = root / "runtime" / "bin" / "openssl"
+            openssl.parent.mkdir(parents=True)
+            openssl.write_text("#!/bin/sh\\nexit 0\\n", encoding="utf-8")
+            openssl.chmod(0o755)
+            env = os.environ.copy()
+            env["CIN_BUNDLE_ROOT"] = str(root)
+            script = (
+                "from MAIN.app.settings.deployment import engine; "
+                "assert engine._openssl_executable() == str(engine.OPENSSL_BIN); "
+                "print(engine.KEY_PATH)"
+            )
+            result = subprocess.run(
+                [sys.executable, "-c", script],
+                cwd=Path(__file__).resolve().parents[3],
+                env=env, capture_output=True, text=True, check=True,
+            )
+            self.assertEqual(Path(result.stdout.strip()), root / "certificates/deploy.pub")
+
     def test_launcher_redirects_home_xdg_and_temporary_files_into_bundle(self):
         repo_root = Path(__file__).resolve().parents[3]
         launcher = (repo_root / "MAIN/packaging/bundle/build-bundle.sh").read_text(encoding="utf-8")
